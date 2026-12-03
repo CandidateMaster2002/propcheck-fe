@@ -449,16 +449,21 @@ export default function AdminDashboard() {
     }
   };
 
+  const teamUsers = useMemo(
+    () => users.filter((u) => u.role !== 'CUSTOMER' && u.role !== 'ENGINEER'),
+    [users]
+  );
+
   const stats = useMemo(() => ({
-    total: users.length,
-    sales: users.filter((u) => u.role === 'SALES').length,
-    cityLeads: users.filter((u) => u.role === 'CITY_HEAD').length,
-    validators: users.filter((u) => u.canValidate || u.role === 'SUPER_ADMIN' || u.role === 'ADMIN' || u.role === 'VALIDATOR').length,
-  }), [users]);
+    total: teamUsers.length,
+    sales: teamUsers.filter((u) => u.role === 'SALES').length,
+    cityLeads: teamUsers.filter((u) => u.role === 'CITY_HEAD').length,
+    validators: teamUsers.filter((u) => u.canValidate || u.role === 'SUPER_ADMIN' || u.role === 'ADMIN' || u.role === 'VALIDATOR').length,
+  }), [teamUsers]);
 
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return users.filter((u) => {
+    return teamUsers.filter((u) => {
       if (roleFilter === 'VALIDATORS' && !(u.canValidate || u.role === 'SUPER_ADMIN' || u.role === 'ADMIN' || u.role === 'VALIDATOR')) return false;
       if (roleFilter === 'ADMINS' && !(u.role === 'ADMIN' || u.role === 'SUPER_ADMIN')) return false;
       if (roleFilter !== 'ALL' && roleFilter !== 'VALIDATORS' && roleFilter !== 'ADMINS' && u.role !== roleFilter) return false;
@@ -469,7 +474,7 @@ export default function AdminDashboard() {
         (u.city || '').toLowerCase().includes(q)
       );
     });
-  }, [users, search, roleFilter]);
+  }, [teamUsers, search, roleFilter]);
 
   return (
     <div className="app-container">
@@ -601,14 +606,14 @@ export default function AdminDashboard() {
             onClick={() => setActiveTab('operations')}
             className={`btn ${activeTab === 'operations' ? 'btn-primary' : 'btn-secondary'}`}
           >
-            📋 Customers
+            📋 Customers ({displayedLeads.length})
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('team')}
             className={`btn ${activeTab === 'team' ? 'btn-primary' : 'btn-secondary'}`}
           >
-            👥 Our Team ({users.length})
+            👥 Our Team ({teamUsers.length})
           </button>
           <button
             type="button"
@@ -656,32 +661,61 @@ export default function AdminDashboard() {
                 </div>
               )}
 
-              {/* Filters Panel (same as City Lead, defaulting to All Cities) */}
+              {/* Compact Unified Filters Panel */}
               <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: '1rem',
-                marginBottom: '1rem',
-                background: 'var(--background-color, #f9fafb)',
-                padding: '1.25rem',
-                borderRadius: '0.5rem',
-                border: '1px solid var(--border-color)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.75rem',
+                marginBottom: '0.75rem',
+                background: '#f8fafc',
+                padding: '0.9rem 1rem',
+                borderRadius: '0.65rem',
+                border: '1px solid #e2e8f0',
               }}>
-                <div style={{ gridColumn: '1 / -1' }}>
-                  <input
-                    type="text"
-                    placeholder="Search by customer name, email, or phone..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem 1rem',
-                      borderRadius: '0.5rem',
-                      border: '1px solid var(--border-color)',
-                      boxSizing: 'border-box',
-                    }}
-                  />
+                <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <div style={{ position: 'relative', flex: '1 1 280px' }}>
+                    <span style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '0.85rem', pointerEvents: 'none' }}>
+                      🔍
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="Search by customer name, email, or phone..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '0.55rem 0.85rem 0.55rem 2.15rem',
+                        borderRadius: '0.5rem',
+                        border: '1px solid #cbd5e1',
+                        background: '#ffffff',
+                        fontSize: '0.875rem',
+                        boxSizing: 'border-box',
+                      }}
+                    />
+                  </div>
+                  {(searchQuery || selectedCity || ownerFilter !== 'All' || bookingFilter !== 'ALL' || datePreset !== 'ALL') && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setSelectedCity('');
+                        setOwnerFilter('All');
+                        setBookingFilter('ALL');
+                        setDatePreset('ALL');
+                      }}
+                      style={{ padding: '0.5rem 0.85rem', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
+                    >
+                      ✕ Reset
+                    </button>
+                  )}
                 </div>
+
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+                  gap: '0.75rem',
+                }}>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                   <label style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-muted)' }}>City</label>
@@ -748,6 +782,7 @@ export default function AdminDashboard() {
                   rangeEnd={rangeEnd}
                   setRangeEnd={setRangeEnd}
                 />
+                </div>
               </div>
 
               <LeadsTable
