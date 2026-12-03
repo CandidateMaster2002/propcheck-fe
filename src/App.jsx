@@ -39,7 +39,7 @@ function App() {
         <ProtectedRoute requireValidator><ValidatorDashboard /></ProtectedRoute>
       } />
       <Route path="/reports/:bookingId" element={
-        <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN', 'SALES', 'CITY_HEAD', 'VALIDATOR', 'CUSTOMER']}>
+        <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN', 'SALES', 'CITY_HEAD', 'VALIDATOR', 'OTHER', 'CUSTOMER']}>
           <InspectionReportPage />
         </ProtectedRoute>
       } />

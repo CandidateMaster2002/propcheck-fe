@@ -30,6 +30,8 @@ function AddUserModal({ isSuperAdmin, onClose, onSuccess }) {
         await client.post('/users/admin', { name, email, password, canValidate: true });
       } else if (userType === 'CITY_HEAD') {
         await client.post('/users/cityhead', { name, email, password, city, canValidate });
+      } else if (userType === 'OTHER') {
+        await client.post('/users/other', { name, email, password, canValidate });
       } else {
         await client.post('/users/sales', { name, email, password, canValidate });
       }
@@ -45,6 +47,7 @@ function AddUserModal({ isSuperAdmin, onClose, onSuccess }) {
   const userTypeOptions = [
     { value: 'SALES', title: 'Sales Person', desc: 'Leads & bookings', icon: '💼' },
     { value: 'CITY_HEAD', title: 'City Lead', desc: 'City ops & team', icon: '🏙️' },
+    { value: 'OTHER', title: 'Others', desc: 'Custom / Validator', icon: '👤' },
     ...(isSuperAdmin ? [{ value: 'ADMIN', title: 'Admin', desc: 'All ops access', icon: '🛡️' }] : []),
   ];
 
@@ -246,11 +249,12 @@ function AddUserModal({ isSuperAdmin, onClose, onSuccess }) {
 }
 
 const ROLE_STYLES = {
-  SUPER_ADMIN: { bg: '#fae8ff', color: '#86198f', label: 'Super Admin' },
+  SUPER_ADMIN: { bg: '#ede9fe', color: '#5b21b6', label: 'Admin (Super)' },
   ADMIN: { bg: '#ede9fe', color: '#5b21b6', label: 'Admin' },
   CITY_HEAD: { bg: '#dbeafe', color: '#1d4ed8', label: 'City Lead' },
   SALES: { bg: '#fef3c7', color: '#92400e', label: 'Sales' },
-  VALIDATOR: { bg: '#dcfce7', color: '#166534', label: 'Validator' },
+  OTHER: { bg: '#dcfce7', color: '#166534', label: 'Others' },
+  VALIDATOR: { bg: '#dcfce7', color: '#166534', label: 'Others' },
 };
 
 export default function AdminDashboard() {
@@ -456,17 +460,18 @@ export default function AdminDashboard() {
 
   const stats = useMemo(() => ({
     total: teamUsers.length,
+    admins: teamUsers.filter((u) => u.role === 'ADMIN' || u.role === 'SUPER_ADMIN').length,
     sales: teamUsers.filter((u) => u.role === 'SALES').length,
     cityLeads: teamUsers.filter((u) => u.role === 'CITY_HEAD').length,
-    validators: teamUsers.filter((u) => u.canValidate || u.role === 'SUPER_ADMIN' || u.role === 'ADMIN' || u.role === 'VALIDATOR').length,
+    others: teamUsers.filter((u) => u.role === 'OTHER' || u.role === 'VALIDATOR').length,
   }), [teamUsers]);
 
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return teamUsers.filter((u) => {
-      if (roleFilter === 'VALIDATORS' && !(u.canValidate || u.role === 'SUPER_ADMIN' || u.role === 'ADMIN' || u.role === 'VALIDATOR')) return false;
+      if (roleFilter === 'OTHERS' && !(u.role === 'OTHER' || u.role === 'VALIDATOR')) return false;
       if (roleFilter === 'ADMINS' && !(u.role === 'ADMIN' || u.role === 'SUPER_ADMIN')) return false;
-      if (roleFilter !== 'ALL' && roleFilter !== 'VALIDATORS' && roleFilter !== 'ADMINS' && u.role !== roleFilter) return false;
+      if (roleFilter !== 'ALL' && roleFilter !== 'OTHERS' && roleFilter !== 'ADMINS' && u.role !== roleFilter) return false;
       if (!q) return true;
       return (
         (u.name || '').toLowerCase().includes(q) ||
@@ -811,10 +816,11 @@ export default function AdminDashboard() {
           }}
         >
           {[
-            { label: 'Total Users', value: stats.total, accent: '#4f46e5' },
+            { label: 'Our Team', value: stats.total, accent: '#4f46e5' },
+            { label: 'Admins', value: stats.admins, accent: '#7c3aed' },
             { label: 'Sales Team', value: stats.sales, accent: '#d97706' },
             { label: 'City Leads', value: stats.cityLeads, accent: '#2563eb' },
-            { label: 'With Validation Power', value: stats.validators, accent: '#16a34a' },
+            { label: 'Others', value: stats.others, accent: '#16a34a' },
           ].map((item) => (
             <div
               key={item.label}
@@ -882,10 +888,10 @@ export default function AdminDashboard() {
             <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
               {[
                 { key: 'ALL', label: 'All' },
+                { key: 'ADMINS', label: 'Admins' },
                 { key: 'SALES', label: 'Sales' },
                 { key: 'CITY_HEAD', label: 'City Leads' },
-                { key: 'VALIDATORS', label: 'Validators' },
-                { key: 'ADMINS', label: 'Admins' },
+                { key: 'OTHERS', label: 'Others' },
               ].map((tab) => {
                 const active = roleFilter === tab.key;
                 return (

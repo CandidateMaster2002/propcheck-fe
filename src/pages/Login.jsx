@@ -19,14 +19,16 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
-  const { login, role } = useAuth();
+  const { login, role, canValidate } = useAuth();
 
   // If already logged in, redirect to the correct dashboard immediately
   useEffect(() => {
-    if (role && ROLE_ROUTES[role]) {
+    if (role === 'OTHER') {
+      navigate(canValidate ? '/validator' : '/profile', { replace: true });
+    } else if (role && ROLE_ROUTES[role]) {
       navigate(ROLE_ROUTES[role], { replace: true });
     }
-  }, [role, navigate]);
+  }, [role, canValidate, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -39,11 +41,15 @@ export default function Login() {
       
       login(userData);
       
-      const route = ROLE_ROUTES[userData.role];
-      if (route) {
-        navigate(route);
+      if (userData.role === 'OTHER') {
+        navigate(userData.canValidate ? '/validator' : '/profile');
       } else {
-        setError('Unknown role assigned to user');
+        const route = ROLE_ROUTES[userData.role];
+        if (route) {
+          navigate(route);
+        } else {
+          setError('Unknown role assigned to user');
+        }
       }
     } catch (err) {
       setError(err.response?.data?.error || 'Login failed. Please check credentials.');
