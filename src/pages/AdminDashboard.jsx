@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import client from '../api/client';
@@ -265,6 +265,26 @@ export default function AdminDashboard() {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [activeTab, setActiveTab] = useState('operations');
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const handleOutside = (e) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setProfileMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [profileMenuOpen]);
 
   // Operations (City Lead + Sales + Validator all-access) state
   const [leads, setLeads] = useState([]);
@@ -461,34 +481,141 @@ export default function AdminDashboard() {
               Welcome back, {adminName || 'Admin'} · {isSuperAdmin ? 'Full system & admin management' : 'Manage team roles & operations'}
             </p>
           </div>
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <button className="btn btn-secondary" onClick={() => navigate('/schedule')}>🗓️ Schedule</button>
-            <button className="btn btn-secondary" onClick={() => navigate('/profile')}>Profile</button>
+          <div ref={profileMenuRef} style={{ position: 'relative' }}>
             <button
-              className="btn btn-secondary"
-              onClick={handleLogout}
-              style={{ border: '1px solid var(--error-color)', color: 'var(--error-color)' }}
+              type="button"
+              onClick={() => setProfileMenuOpen((prev) => !prev)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.6rem',
+                padding: '0.4rem 0.85rem 0.4rem 0.45rem',
+                borderRadius: '999px',
+                border: '1px solid #e2e8f0',
+                background: '#ffffff',
+                color: '#0f172a',
+                fontWeight: 600,
+                fontSize: '0.875rem',
+                cursor: 'pointer',
+                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.06)',
+              }}
             >
-              Logout
+              <span
+                style={{
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '50%',
+                  background: '#eef2ff',
+                  color: '#4338ca',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                }}
+              >
+                {(adminName || 'A').trim().slice(0, 2).toUpperCase()}
+              </span>
+              <span>{adminName || 'Admin'}</span>
+              <span style={{ fontSize: '0.7rem', color: '#64748b' }}>{profileMenuOpen ? '▲' : '▼'}</span>
             </button>
+
+            {profileMenuOpen && (
+              <div
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  top: 'calc(100% + 6px)',
+                  minWidth: '180px',
+                  background: '#ffffff',
+                  borderRadius: '0.65rem',
+                  border: '1px solid #e2e8f0',
+                  boxShadow: '0 12px 28px rgba(15, 23, 42, 0.14)',
+                  padding: '0.35rem',
+                  zIndex: 1000,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '2px',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    navigate('/profile');
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.55rem',
+                    width: '100%',
+                    padding: '0.5rem 0.75rem',
+                    border: 'none',
+                    borderRadius: '0.45rem',
+                    background: 'transparent',
+                    color: '#0f172a',
+                    fontSize: '0.85rem',
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                  }}
+                >
+                  <span>👤</span>
+                  <span>My Profile</span>
+                </button>
+                <div style={{ height: '1px', background: '#f1f5f9', margin: '0.2rem 0.35rem' }} />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    handleLogout();
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.55rem',
+                    width: '100%',
+                    padding: '0.5rem 0.75rem',
+                    border: 'none',
+                    borderRadius: '0.45rem',
+                    background: 'transparent',
+                    color: '#dc2626',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                  }}
+                >
+                  <span>🚪</span>
+                  <span>Logout</span>
+                </button>
+              </div>
+            )}
           </div>
         </header>
 
-        {/* Clean Tab Switcher: Operations (City Lead + All Rights) vs Team & Permissions */}
-        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
+        {/* Clean Tab & Navigation Bar */}
+        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <button
             type="button"
             onClick={() => setActiveTab('operations')}
             className={`btn ${activeTab === 'operations' ? 'btn-primary' : 'btn-secondary'}`}
           >
-            📋 Operations (All Cities)
+            📋 Customers
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('team')}
             className={`btn ${activeTab === 'team' ? 'btn-primary' : 'btn-secondary'}`}
           >
-            👥 Team & Permissions ({users.length})
+            👥 Our Team ({users.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/schedule')}
+            className="btn btn-secondary"
+          >
+            🗓️ Engineers Schedule
           </button>
         </div>
 
