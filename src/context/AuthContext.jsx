@@ -47,6 +47,7 @@ export const AuthProvider = ({ children }) => {
       canValidate: false
     });
     sessionStorage.removeItem('propcheck_user');
+    localStorage.removeItem('propcheck_user');
   };
 
   return (

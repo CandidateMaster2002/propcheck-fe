@@ -97,17 +97,18 @@ export default function Profile() {
           </form>
         </div>
         
-        <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <div>
             <h3 style={{ margin: 0, fontSize: '1rem', color: '#991b1b' }}>Log Out</h3>
             <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-muted)' }}>Sign out of your account on this device</p>
           </div>
-          <button 
-            className="btn" 
+          <button
+            type="button"
+            className="btn"
             style={{ backgroundColor: '#fef2f2', color: '#991b1b', border: '1px solid #fecaca', fontWeight: 600 }}
             onClick={() => {
               logout();
-              navigate('/login');
+              navigate('/login', { replace: true });
             }}
           >
             Log Out

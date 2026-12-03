@@ -45,7 +45,7 @@ function App() {
       } />
 
       <Route path="/profile" element={
-        <ProtectedRoute allowedRoles={['ADMIN', 'SALES', 'CITY_HEAD', 'CUSTOMER']}>
+        <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'SALES', 'CITY_HEAD', 'VALIDATOR', 'OTHER', 'CUSTOMER']}>
           <Profile />
         </ProtectedRoute>
       } />
