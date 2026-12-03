@@ -155,56 +155,125 @@ export default function CityHeadDashboard() {
               Welcome back, {name || 'City Lead'} | Managing: {city || 'Unassigned'}
             </p>
           </div>
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            {(role === 'ADMIN' || role === 'SUPER_ADMIN') && (
-              <button className="btn btn-secondary" onClick={() => navigate('/admin')}>🛡️ Admin Portal</button>
-            )}
-            <button className="btn btn-secondary" onClick={() => navigate('/schedule')}>🗓️ Schedule</button>
-            <button className="btn btn-secondary" onClick={() => navigate('/profile')}>Profile</button>
-          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/profile')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.6rem',
+              padding: '0.4rem 0.9rem 0.4rem 0.45rem',
+              borderRadius: '999px',
+              border: '1px solid #e2e8f0',
+              background: '#ffffff',
+              color: '#0f172a',
+              fontWeight: 600,
+              fontSize: '0.875rem',
+              cursor: 'pointer',
+              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.06)',
+            }}
+          >
+            <span
+              style={{
+                width: '30px',
+                height: '30px',
+                borderRadius: '50%',
+                background: '#eef2ff',
+                color: '#4338ca',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+              }}
+            >
+              {(name || 'CL').trim().slice(0, 2).toUpperCase()}
+            </span>
+            <span>Profile</span>
+          </button>
         </header>
+
+        {/* Clean Navigation Bar */}
+        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <button type="button" className="btn btn-primary">
+            📋 Customers ({displayedLeads.length})
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => navigate('/schedule')}>
+            🗓️ Engineers Schedule
+          </button>
+          {(role === 'ADMIN' || role === 'SUPER_ADMIN') && (
+            <button type="button" className="btn btn-secondary" onClick={() => navigate('/admin')}>
+              🛡️ Admin Portal
+            </button>
+          )}
+        </div>
 
         <ConflictWidget city={selectedCity} />
 
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <h2 style={{ marginBottom: 0 }}>Leads</h2>
-              <button className="btn btn-secondary" onClick={fetchLeads} disabled={loadingLeads} style={{ padding: '0.25rem 0.75rem', fontSize: '0.875rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <h2 style={{ marginBottom: 0 }}>Customers & Leads</h2>
+              <button className="btn btn-secondary" onClick={fetchLeads} disabled={loadingLeads} style={{ padding: '0.3rem 0.75rem', fontSize: '0.875rem' }}>
                 {loadingLeads ? '...' : 'Refresh'}
               </button>
             </div>
           </div>
           
-          {/* Dashboard Filters Panel */}
+          {/* Compact Unified Filters Panel */}
           <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
-            gap: '1rem', 
-            marginBottom: '1rem', 
-            background: 'var(--background-color, #f9fafb)', 
-            padding: '1.25rem', 
-            borderRadius: '0.5rem', 
-            border: '1px solid var(--border-color)' 
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.75rem', 
+            marginBottom: '0.75rem', 
+            background: '#f8fafc', 
+            padding: '0.9rem 1rem', 
+            borderRadius: '0.65rem', 
+            border: '1px solid #e2e8f0' 
           }}>
-            {/* Search - Full Width */}
-            <div style={{ gridColumn: '1 / -1' }}>
-              <input
-                type="text"
-                placeholder="Search by name, email, or phone..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '0.75rem 1rem',
-                  borderRadius: '0.5rem',
-                  border: '1px solid var(--border-color)',
-                  boxSizing: 'border-box'
-                }}
-              />
+            <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <div style={{ position: 'relative', flex: '1 1 280px' }}>
+                <span style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '0.85rem', pointerEvents: 'none' }}>
+                  🔍
+                </span>
+                <input
+                  type="text"
+                  placeholder="Search by customer name, email, or phone..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '0.55rem 0.85rem 0.55rem 2.15rem',
+                    borderRadius: '0.5rem',
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    fontSize: '0.875rem',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+              {(searchQuery || ownerFilter !== 'All' || bookingFilter !== 'ALL' || datePreset !== 'ALL') && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setOwnerFilter('All');
+                    setBookingFilter('ALL');
+                    setDatePreset('ALL');
+                  }}
+                  style={{ padding: '0.5rem 0.85rem', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
+                >
+                  ✕ Reset
+                </button>
+              )}
             </div>
 
-            {/* Dropdowns */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+              gap: '0.75rem',
+            }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
               <label style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-muted)' }}>City</label>
               <select
@@ -270,6 +339,7 @@ export default function CityHeadDashboard() {
               rangeEnd={rangeEnd}
               setRangeEnd={setRangeEnd}
             />
+            </div>
           </div>
 
           <LeadsTable 

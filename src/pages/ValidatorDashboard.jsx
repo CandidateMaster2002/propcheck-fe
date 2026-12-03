@@ -124,16 +124,16 @@ export default function ValidatorDashboard() {
               ← Back to Dashboard
             </button>
           )}
-          <span style={{ fontSize: 14 }}>👤 {name || 'Validator'}</span>
           <button
-            onClick={logout}
+            type="button"
+            onClick={() => navigate('/profile')}
             style={{
               background: 'rgba(255,255,255,0.15)', border: 'none',
-              color: '#fff', borderRadius: 6, padding: '6px 14px',
-              cursor: 'pointer', fontSize: 13,
+              color: '#fff', borderRadius: 999, padding: '6px 14px',
+              cursor: 'pointer', fontSize: 13, fontWeight: 600,
             }}
           >
-            Logout
+            👤 Profile
           </button>
         </div>
       </nav>
