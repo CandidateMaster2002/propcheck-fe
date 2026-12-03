@@ -78,7 +78,7 @@ export default function MasterSchedulePage() {
   const getDefaultDates = () => {
     const today = new Date();
     const nextWeek = new Date();
-    nextWeek.setDate(today.getDate() + 7);
+    nextWeek.setDate(today.getDate() + 6);
     return {
       start: today.toISOString().split('T')[0],
       end: nextWeek.toISOString().split('T')[0],
@@ -89,6 +89,7 @@ export default function MasterSchedulePage() {
   const [endDate, setEndDate] = useState(getDefaultDates().end);
   const [cityFilter, setCityFilter] = useState(role === 'CITY_HEAD' ? (userCity || 'All') : 'All');
   const [engineerFilter, setEngineerFilter] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const [schedules, setSchedules] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -129,37 +130,74 @@ export default function MasterSchedulePage() {
     if (engineerFilter) {
       filtered = filtered.filter(s => s.employeeNumber === engineerFilter);
     }
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      filtered = filtered.filter(s =>
+        (s.name || '').toLowerCase().includes(q) ||
+        (s.employeeNumber || '').toLowerCase().includes(q) ||
+        (s.jobTitle || '').toLowerCase().includes(q) ||
+        (s.city || '').toLowerCase().includes(q)
+      );
+    }
     return filtered;
-  }, [schedules, engineerFilter]);
+  }, [schedules, engineerFilter, searchQuery]);
 
   const renderCell = (slotInfo) => {
     if (!slotInfo) {
-      return <td style={{ backgroundColor: '#f9fafb', border: '1px solid var(--border-color)', minWidth: '120px' }}></td>;
+      return <td style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', minWidth: '34px', padding: '0.25rem' }}></td>;
     }
-    
+
     const { status, label, bookingId } = slotInfo;
-    let bg = '#ffffff'; let color = 'var(--text-main)'; let cursor = 'default'; let border = '1px solid var(--border-color)';
-    
-    if (status === 'AVAILABLE') { bg = '#ffffff'; color = '#9ca3af'; border = '1px solid var(--border-color)'; }
-    else if (status === 'LEAVE') { bg = '#fef08a'; color = '#854d0e'; border = '1px solid #fde047'; }
-    else if (status === 'CONFIRMED') { bg = '#d1fae5'; color = '#065f46'; border = '1px solid #a7f3d0'; cursor = 'pointer'; }
-    else if (status === 'CONFLICT') { bg = '#fee2e2'; color = '#991b1b'; border = '1px solid #fecaca'; cursor = 'pointer'; }
+    let bg = '#ffffff';
+    let color = '#94a3b8';
+    let border = '1px solid #e2e8f0';
+    let cursor = 'default';
+    let initial = 'F';
+    let title = 'Free';
+
+    if (status === 'LEAVE') {
+      bg = '#fef08a';
+      color = '#854d0e';
+      border = '1px solid #fde047';
+      initial = 'L';
+      title = `Leave (Keka): ${label || 'On Leave'}`;
+    } else if (status === 'CONFIRMED') {
+      bg = '#d1fae5';
+      color = '#065f46';
+      border = '1px solid #a7f3d0';
+      cursor = 'pointer';
+      initial = 'B';
+      title = `Booked: ${label || `Booking #${bookingId}`}`;
+    } else if (status === 'CONFLICT') {
+      bg = '#fee2e2';
+      color = '#991b1b';
+      border = '1px solid #fecaca';
+      cursor = 'pointer';
+      initial = 'C';
+      title = `Conflict: ${label || 'Overlaps Leave'}`;
+    }
 
     return (
-      <td 
+      <td
+        title={title}
         onClick={() => bookingId ? setSelectedBookingId(bookingId) : null}
-        style={{ 
-          backgroundColor: bg, color, cursor, padding: '0.5rem', textAlign: 'center', 
-          fontSize: '0.75rem', border, minWidth: '120px', transition: 'filter 0.15s' 
+        style={{
+          backgroundColor: bg,
+          color,
+          cursor,
+          padding: '0.35rem 0.15rem',
+          textAlign: 'center',
+          fontSize: '0.75rem',
+          fontWeight: status === 'AVAILABLE' ? 500 : 700,
+          border,
+          minWidth: '34px',
+          transition: 'filter 0.15s',
+          userSelect: 'none',
         }}
-        onMouseOver={e => bookingId && (e.currentTarget.style.filter = 'brightness(0.95)')}
+        onMouseOver={e => bookingId && (e.currentTarget.style.filter = 'brightness(0.94)')}
         onMouseOut={e => bookingId && (e.currentTarget.style.filter = 'none')}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.25rem' }}>
-          {status === 'AVAILABLE' && <span>Free</span>}
-          {status === 'CONFLICT' && <span>⚠️ Conflict</span>}
-          {label && <div style={{ fontWeight: status === 'AVAILABLE' ? 400 : 600, lineHeight: 1.2 }}>{label}</div>}
-        </div>
+        {initial}
       </td>
     );
   };
@@ -177,79 +215,148 @@ export default function MasterSchedulePage() {
         </header>
 
         {/* Filters Panel */}
-        <div style={{ 
-          display: 'grid', 
-          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', 
-          gap: '1rem', 
-          marginBottom: '1.5rem', 
-          background: 'var(--background-color, #f9fafb)', 
-          padding: '1.25rem', 
-          borderRadius: '0.5rem', 
-          border: '1px solid var(--border-color)',
-          alignItems: 'end'
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.75rem',
+          marginBottom: '1rem',
+          background: '#f8fafc',
+          padding: '0.9rem 1rem',
+          borderRadius: '0.65rem',
+          border: '1px solid #e2e8f0',
         }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-muted)' }}>Start Date</label>
-            <input 
-              type="date" 
-              value={startDate} 
-              onChange={e => setStartDate(e.target.value)} 
-              style={{ padding: '0.6rem', borderRadius: '0.5rem', border: '1px solid var(--border-color)', width: '100%', boxSizing: 'border-box' }} 
-            />
+          <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative', flex: '1 1 260px' }}>
+              <span style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '0.85rem', pointerEvents: 'none' }}>
+                🔍
+              </span>
+              <input
+                type="text"
+                placeholder="Search engineer by name, designation, city, or ID..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '0.55rem 0.85rem 0.55rem 2.15rem',
+                  borderRadius: '0.5rem',
+                  border: '1px solid #cbd5e1',
+                  background: '#ffffff',
+                  fontSize: '0.875rem',
+                  boxSizing: 'border-box',
+                }}
+              />
+            </div>
+            <button className="btn btn-primary" onClick={fetchSchedule} disabled={loading} style={{ padding: '0.55rem 1.1rem', fontSize: '0.85rem' }}>
+              {loading ? 'Refreshing...' : '↻ Refresh'}
+            </button>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-muted)' }}>End Date</label>
-            <input 
-              type="date" 
-              value={endDate} 
-              onChange={e => setEndDate(e.target.value)} 
-              style={{ padding: '0.6rem', borderRadius: '0.5rem', border: '1px solid var(--border-color)', width: '100%', boxSizing: 'border-box' }} 
-            />
+
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+            gap: '0.75rem',
+            alignItems: 'end',
+          }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+              <label style={{ fontSize: '0.78rem', fontWeight: 500, color: 'var(--text-muted)' }}>Start Date</label>
+              <input
+                type="date"
+                value={startDate}
+                onChange={e => setStartDate(e.target.value)}
+                style={{ padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid #cbd5e1', background: '#fff', width: '100%', boxSizing: 'border-box' }}
+              />
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+              <label style={{ fontSize: '0.78rem', fontWeight: 500, color: 'var(--text-muted)' }}>End Date</label>
+              <input
+                type="date"
+                value={endDate}
+                onChange={e => setEndDate(e.target.value)}
+                style={{ padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid #cbd5e1', background: '#fff', width: '100%', boxSizing: 'border-box' }}
+              />
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+              <label style={{ fontSize: '0.78rem', fontWeight: 500, color: 'var(--text-muted)' }}>City</label>
+              <select
+                value={cityFilter}
+                onChange={e => setCityFilter(e.target.value)}
+                disabled={role === 'CITY_HEAD'}
+                style={{ padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid #cbd5e1', background: '#fff', width: '100%', boxSizing: 'border-box' }}
+              >
+                {CITIES.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+              <label style={{ fontSize: '0.78rem', fontWeight: 500, color: 'var(--text-muted)' }}>Engineer</label>
+              <select
+                value={engineerFilter}
+                onChange={e => setEngineerFilter(e.target.value)}
+                style={{ padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid #cbd5e1', background: '#fff', width: '100%', boxSizing: 'border-box' }}
+              >
+                <option value="">All Engineers ({schedules.length})</option>
+                {uniqueEngineers.map(e => <option key={e.empNo} value={e.empNo}>{e.name}</option>)}
+              </select>
+            </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-muted)' }}>City</label>
-            <select 
-              value={cityFilter} 
-              onChange={e => setCityFilter(e.target.value)} 
-              disabled={role === 'CITY_HEAD'}
-              style={{ padding: '0.6rem', borderRadius: '0.5rem', border: '1px solid var(--border-color)', width: '100%', boxSizing: 'border-box' }}
-            >
-              {CITIES.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
+        </div>
+
+        {/* Legend Bar */}
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '0.75rem',
+          marginBottom: '0.65rem',
+          fontSize: '0.78rem',
+          color: '#475569',
+        }}>
+          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <span style={{ width: '20px', height: '20px', borderRadius: '4px', border: '1px solid #cbd5e1', background: '#fff', color: '#64748b', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.7rem' }}>F</span>
+              Free
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <span style={{ width: '20px', height: '20px', borderRadius: '4px', border: '1px solid #a7f3d0', background: '#d1fae5', color: '#065f46', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.7rem' }}>B</span>
+              Booked (click for details)
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <span style={{ width: '20px', height: '20px', borderRadius: '4px', border: '1px solid #fde047', background: '#fef08a', color: '#854d0e', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.7rem' }}>L</span>
+              Leave (Keka)
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <span style={{ width: '20px', height: '20px', borderRadius: '4px', border: '1px solid #fecaca', background: '#fee2e2', color: '#991b1b', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.7rem' }}>C</span>
+              Conflict
+            </span>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-muted)' }}>Engineer</label>
-            <select 
-              value={engineerFilter} 
-              onChange={e => setEngineerFilter(e.target.value)}
-              style={{ padding: '0.6rem', borderRadius: '0.5rem', border: '1px solid var(--border-color)', width: '100%', boxSizing: 'border-box' }}
-            >
-              <option value="">All Engineers</option>
-              {uniqueEngineers.map(e => <option key={e.empNo} value={e.empNo}>{e.name}</option>)}
-            </select>
+          <div style={{ fontWeight: 500 }}>
+            Showing {displayedSchedules.length} engineer{displayedSchedules.length === 1 ? '' : 's'} · M = Morning, E = Evening (hover cell for details)
           </div>
-          <button className="btn btn-primary" onClick={fetchSchedule} disabled={loading} style={{ height: '42px', width: '100%' }}>
-            {loading ? 'Refreshing...' : 'Refresh'}
-          </button>
         </div>
 
         {/* Matrix Grid */}
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-          <div style={{ overflowX: 'auto', maxHeight: '70vh' }}>
+          <div style={{ overflowX: 'auto', maxHeight: '72vh' }}>
             {displayedSchedules.length === 0 && !loading ? (
-              <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+              <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
                 No schedule data found for the selected filters.
               </div>
             ) : (
-              <table style={{ borderCollapse: 'collapse', width: '100%', tableLayout: 'fixed' }}>
-                <thead style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: 'white', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
+              <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+                <thead style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: 'white', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
                   {/* Date Header Row */}
                   <tr>
-                    <th rowSpan={2} style={{ width: '220px', minWidth: '220px', backgroundColor: '#f9fafb', borderRight: '2px solid var(--border-color)', borderBottom: '2px solid var(--border-color)', zIndex: 11, left: 0, position: 'sticky', fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.05em' }}>
-                      ENGINEER DETAILS
+                    <th rowSpan={2} style={{ minWidth: '165px', padding: '0.5rem 0.65rem', textAlign: 'left', backgroundColor: '#f8fafc', borderRight: '1px solid #e2e8f0', borderBottom: '2px solid #cbd5e1', zIndex: 11, left: 0, position: 'sticky', fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>
+                      ENGINEER
+                    </th>
+                    <th rowSpan={2} style={{ minWidth: '95px', padding: '0.5rem 0.55rem', textAlign: 'left', backgroundColor: '#f8fafc', borderRight: '1px solid #e2e8f0', borderBottom: '2px solid #cbd5e1', fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>
+                      DESIG.
+                    </th>
+                    <th rowSpan={2} style={{ minWidth: '85px', padding: '0.5rem 0.55rem', textAlign: 'left', backgroundColor: '#f8fafc', borderRight: '2px solid #cbd5e1', borderBottom: '2px solid #cbd5e1', fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>
+                      CITY
                     </th>
                     {dateColumns.map(date => (
-                      <th key={date} colSpan={2} style={{ textAlign: 'center', borderBottom: '1px solid var(--border-color)', borderRight: '2px solid var(--border-color)', padding: '0.75rem 0.5rem', backgroundColor: '#f9fafb', fontSize: '0.85rem', color: 'var(--text-main)' }}>
+                      <th key={date} colSpan={2} style={{ textAlign: 'center', borderBottom: '1px solid #e2e8f0', borderRight: '2px solid #cbd5e1', padding: '0.4rem 0.2rem', backgroundColor: '#f8fafc', fontSize: '0.72rem', fontWeight: 700, color: '#1e293b', whiteSpace: 'nowrap' }}>
                         {new Date(date).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' }).toUpperCase()}
                       </th>
                     ))}
@@ -258,11 +365,11 @@ export default function MasterSchedulePage() {
                   <tr>
                     {dateColumns.map(date => (
                       <React.Fragment key={`slots-${date}`}>
-                        <th style={{ textAlign: 'center', fontSize: '0.7rem', fontWeight: 600, padding: '0.5rem', borderRight: '1px solid var(--border-color)', borderBottom: '2px solid var(--border-color)', backgroundColor: '#fdfdfd', color: 'var(--text-muted)' }}>
-                          MOR
+                        <th style={{ textAlign: 'center', fontSize: '0.68rem', fontWeight: 600, padding: '0.28rem 0.15rem', borderRight: '1px solid #e2e8f0', borderBottom: '2px solid #cbd5e1', backgroundColor: '#ffffff', color: '#64748b' }}>
+                          M
                         </th>
-                        <th style={{ textAlign: 'center', fontSize: '0.7rem', fontWeight: 600, padding: '0.5rem', borderRight: '2px solid var(--border-color)', borderBottom: '2px solid var(--border-color)', backgroundColor: '#fdfdfd', color: 'var(--text-muted)' }}>
-                          EVE
+                        <th style={{ textAlign: 'center', fontSize: '0.68rem', fontWeight: 600, padding: '0.28rem 0.15rem', borderRight: '2px solid #cbd5e1', borderBottom: '2px solid #cbd5e1', backgroundColor: '#ffffff', color: '#64748b' }}>
+                          E
                         </th>
                       </React.Fragment>
                     ))}
@@ -270,12 +377,18 @@ export default function MasterSchedulePage() {
                 </thead>
                 <tbody>
                   {displayedSchedules.map((eng) => (
-                    <tr key={eng.employeeNumber} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                      {/* Frozen Engineer Column */}
-                      <td style={{ padding: '1rem', backgroundColor: 'white', borderRight: '2px solid var(--border-color)', position: 'sticky', left: 0, zIndex: 5, boxShadow: '2px 0 5px rgba(0,0,0,0.02)' }}>
-                        <div style={{ fontWeight: 600, color: 'var(--text-main)', marginBottom: '0.25rem' }}>{eng.name}</div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{eng.jobTitle}</div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{eng.city}</div>
+                    <tr key={eng.employeeNumber} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                      {/* Frozen Engineer Name Column */}
+                      <td style={{ padding: '0.45rem 0.65rem', backgroundColor: '#ffffff', borderRight: '1px solid #e2e8f0', position: 'sticky', left: 0, zIndex: 5, fontWeight: 600, fontSize: '0.82rem', color: '#0f172a', whiteSpace: 'nowrap' }}>
+                        {eng.name}
+                      </td>
+                      {/* Designation Column */}
+                      <td style={{ padding: '0.45rem 0.55rem', backgroundColor: '#ffffff', borderRight: '1px solid #e2e8f0', fontSize: '0.75rem', color: '#475569', whiteSpace: 'nowrap' }}>
+                        {eng.jobTitle || '—'}
+                      </td>
+                      {/* City Column */}
+                      <td style={{ padding: '0.45rem 0.55rem', backgroundColor: '#ffffff', borderRight: '2px solid #cbd5e1', fontSize: '0.75rem', color: '#475569', whiteSpace: 'nowrap' }}>
+                        {eng.city || '—'}
                       </td>
                       
                       {/* Schedule Cells */}
