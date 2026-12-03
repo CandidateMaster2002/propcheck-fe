@@ -268,6 +268,7 @@ export default function AdminDashboard() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
+  const [validatorOnly, setValidatorOnly] = useState(false);
   const [activeTab, setActiveTab] = useState('operations');
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef(null);
@@ -472,6 +473,7 @@ export default function AdminDashboard() {
       if (roleFilter === 'OTHERS' && !(u.role === 'OTHER' || u.role === 'VALIDATOR')) return false;
       if (roleFilter === 'ADMINS' && !(u.role === 'ADMIN' || u.role === 'SUPER_ADMIN')) return false;
       if (roleFilter !== 'ALL' && roleFilter !== 'OTHERS' && roleFilter !== 'ADMINS' && u.role !== roleFilter) return false;
+      if (validatorOnly && !(u.canValidate || u.role === 'SUPER_ADMIN' || u.role === 'ADMIN' || u.role === 'VALIDATOR')) return false;
       if (!q) return true;
       return (
         (u.name || '').toLowerCase().includes(q) ||
@@ -479,7 +481,7 @@ export default function AdminDashboard() {
         (u.city || '').toLowerCase().includes(q)
       );
     });
-  }, [teamUsers, search, roleFilter]);
+  }, [teamUsers, search, roleFilter, validatorOnly]);
 
   return (
     <div className="app-container">
@@ -885,7 +887,7 @@ export default function AdminDashboard() {
               placeholder="Search by name, email, or city..."
               style={{ maxWidth: '300px', padding: '0.5rem 0.75rem' }}
             />
-            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
               {[
                 { key: 'ALL', label: 'All' },
                 { key: 'ADMINS', label: 'Admins' },
@@ -913,6 +915,26 @@ export default function AdminDashboard() {
                   </button>
                 );
               })}
+
+              <span style={{ width: '1px', height: '20px', background: '#cbd5e1', margin: '0 0.2rem' }} />
+
+              <button
+                type="button"
+                onClick={() => setValidatorOnly((prev) => !prev)}
+                className="btn"
+                style={{
+                  padding: '0.35rem 0.85rem',
+                  fontSize: '0.8rem',
+                  borderRadius: '9999px',
+                  background: validatorOnly ? '#dcfce7' : '#ffffff',
+                  color: validatorOnly ? '#166534' : '#334155',
+                  border: `1px solid ${validatorOnly ? '#22c55e' : '#cbd5e1'}`,
+                  fontWeight: 600,
+                }}
+                title="Toggle to show only users with Validation Power (combines with selected role)"
+              >
+                {validatorOnly ? '✓ Validators Only' : 'Validator'}
+              </button>
             </div>
           </div>
 
