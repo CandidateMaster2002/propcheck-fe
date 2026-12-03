@@ -122,8 +122,8 @@ export default function InspectionReportPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f8fafc', padding: '1.5rem' }}>
-      <div style={{ maxWidth: '1100px', margin: '0 auto' }}>
+    <div style={{ minHeight: '100vh', background: '#f8fafc', padding: '1.25rem 1.5rem' }}>
+      <div style={{ maxWidth: '1440px', margin: '0 auto' }}>
         <div
           style={{
             display: 'flex',

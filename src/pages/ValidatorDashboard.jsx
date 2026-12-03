@@ -138,7 +138,7 @@ export default function ValidatorDashboard() {
         </div>
       </nav>
 
-      <div style={{ maxWidth: 1140, margin: '32px auto', padding: '0 16px' }}>
+      <div style={{ maxWidth: 1440, margin: '24px auto', padding: '0 24px' }}>
         <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 4 }}>Inspection Quality Review Queue</h1>
         <p style={{ color: '#6b7280', marginBottom: 24 }}>
           Inspect completed property reports, review snag evidence, and mark validation before report dispatch.
