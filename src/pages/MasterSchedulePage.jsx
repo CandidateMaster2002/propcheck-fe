@@ -90,9 +90,11 @@ export default function MasterSchedulePage() {
   const [cityFilter, setCityFilter] = useState(role === 'CITY_HEAD' ? (userCity || 'All') : 'All');
   const [engineerFilter, setEngineerFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
 
   const [schedules, setSchedules] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [syncingKeka, setSyncingKeka] = useState(false);
   const [selectedBookingId, setSelectedBookingId] = useState(null);
 
   const fetchSchedule = useCallback(async () => {
@@ -118,6 +120,23 @@ export default function MasterSchedulePage() {
     fetchSchedule();
   }, [fetchSchedule]);
 
+  const handleSyncKeka = async () => {
+    setSyncingKeka(true);
+    try {
+      const res = await client.post('/keka/sync');
+      const d = res.data || {};
+      showToast(
+        `Keka synced: ${d.engineersSynced ?? 0} engineers, ${d.leavesSynced ?? 0} leaves, ${d.conflictsDetected ?? 0} conflicts.`,
+        'success'
+      );
+      await fetchSchedule();
+    } catch (err) {
+      showToast(err.response?.data?.error || 'Failed to sync from Keka.', 'error');
+    } finally {
+      setSyncingKeka(false);
+    }
+  };
+
   // Derived data
   const dateColumns = useMemo(() => getDatesBetween(startDate, endDate), [startDate, endDate]);
   
@@ -125,10 +144,50 @@ export default function MasterSchedulePage() {
     return schedules.map(s => ({ empNo: s.employeeNumber, name: s.name })).sort((a, b) => a.name.localeCompare(b.name));
   }, [schedules]);
 
+  const scheduleSummary = useMemo(() => {
+    let bookedEngineers = 0;
+    let leaveEngineers = 0;
+    let conflictEngineers = 0;
+
+    for (const eng of schedules) {
+      let hasBooked = false;
+      let hasLeave = false;
+      let hasConflict = false;
+      const days = Object.values(eng.schedule || {});
+      for (const day of days) {
+        for (const slot of [day?.MORNING, day?.EVENING]) {
+          if (!slot) continue;
+          if (slot.status === 'CONFIRMED') hasBooked = true;
+          else if (slot.status === 'LEAVE') hasLeave = true;
+          else if (slot.status === 'CONFLICT') hasConflict = true;
+        }
+      }
+      if (hasBooked) bookedEngineers++;
+      if (hasLeave) leaveEngineers++;
+      if (hasConflict) conflictEngineers++;
+    }
+
+    return { bookedEngineers, leaveEngineers, conflictEngineers };
+  }, [schedules]);
+
   const displayedSchedules = useMemo(() => {
     let filtered = schedules;
     if (engineerFilter) {
       filtered = filtered.filter(s => s.employeeNumber === engineerFilter);
+    }
+    if (statusFilter !== 'ALL') {
+      filtered = filtered.filter(eng => {
+        const days = Object.values(eng.schedule || {});
+        return days.some(day =>
+          [day?.MORNING, day?.EVENING].some(slot => {
+            if (!slot) return false;
+            if (statusFilter === 'BOOKED') return slot.status === 'CONFIRMED';
+            if (statusFilter === 'LEAVE') return slot.status === 'LEAVE';
+            if (statusFilter === 'CONFLICT') return slot.status === 'CONFLICT';
+            return true;
+          })
+        );
+      });
     }
     const q = searchQuery.trim().toLowerCase();
     if (q) {
@@ -140,7 +199,7 @@ export default function MasterSchedulePage() {
       );
     }
     return filtered;
-  }, [schedules, engineerFilter, searchQuery]);
+  }, [schedules, engineerFilter, statusFilter, searchQuery]);
 
   const renderCell = (slotInfo) => {
     if (!slotInfo) {
@@ -171,9 +230,9 @@ export default function MasterSchedulePage() {
     } else if (status === 'CONFLICT') {
       bg = '#fee2e2';
       color = '#991b1b';
-      border = '1px solid #fecaca';
+      border = '1px solid #f87171';
       cursor = 'pointer';
-      initial = 'C';
+      initial = '⚠ C';
       title = `Conflict: ${label || 'Overlaps Leave'}`;
     }
 
@@ -246,6 +305,9 @@ export default function MasterSchedulePage() {
                 }}
               />
             </div>
+            <button className="btn btn-secondary" onClick={handleSyncKeka} disabled={syncingKeka || loading} style={{ padding: '0.55rem 1rem', fontSize: '0.85rem' }}>
+              {syncingKeka ? 'Syncing Keka...' : '🔄 Sync Keka'}
+            </button>
             <button className="btn btn-primary" onClick={fetchSchedule} disabled={loading} style={{ padding: '0.55rem 1.1rem', fontSize: '0.85rem' }}>
               {loading ? 'Refreshing...' : '↻ Refresh'}
             </button>
@@ -300,7 +362,7 @@ export default function MasterSchedulePage() {
           </div>
         </div>
 
-        {/* Legend Bar */}
+        {/* Smart Status Filter Pills & Legend */}
         <div style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -311,26 +373,41 @@ export default function MasterSchedulePage() {
           fontSize: '0.78rem',
           color: '#475569',
         }}>
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-              <span style={{ width: '20px', height: '20px', borderRadius: '4px', border: '1px solid #cbd5e1', background: '#fff', color: '#64748b', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.7rem' }}>F</span>
-              Free
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-              <span style={{ width: '20px', height: '20px', borderRadius: '4px', border: '1px solid #a7f3d0', background: '#d1fae5', color: '#065f46', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.7rem' }}>B</span>
-              Booked (click for details)
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-              <span style={{ width: '20px', height: '20px', borderRadius: '4px', border: '1px solid #fde047', background: '#fef08a', color: '#854d0e', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.7rem' }}>L</span>
-              Leave (Keka)
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-              <span style={{ width: '20px', height: '20px', borderRadius: '4px', border: '1px solid #fecaca', background: '#fee2e2', color: '#991b1b', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.7rem' }}>C</span>
-              Conflict
-            </span>
+          <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            {[
+              { key: 'ALL', label: `All (${schedules.length})`, activeBg: '#4f46e5', activeColor: '#fff', bg: '#f1f5f9', color: '#334155' },
+              { key: 'BOOKED', label: `🟢 Booked (${scheduleSummary.bookedEngineers})`, activeBg: '#059669', activeColor: '#fff', bg: '#ecfdf5', color: '#065f46' },
+              { key: 'LEAVE', label: `🟡 On Leave (${scheduleSummary.leaveEngineers})`, activeBg: '#d97706', activeColor: '#fff', bg: '#fefce8', color: '#854d0e' },
+              { key: 'CONFLICT', label: `🔴 Conflicts (${scheduleSummary.conflictEngineers})`, activeBg: '#dc2626', activeColor: '#fff', bg: '#fef2f2', color: '#991b1b' },
+            ].map(pill => {
+              const active = statusFilter === pill.key;
+              return (
+                <button
+                  key={pill.key}
+                  type="button"
+                  onClick={() => setStatusFilter(pill.key)}
+                  style={{
+                    padding: '0.3rem 0.7rem',
+                    borderRadius: '999px',
+                    border: 'none',
+                    background: active ? pill.activeBg : pill.bg,
+                    color: active ? pill.activeColor : pill.color,
+                    fontWeight: 600,
+                    fontSize: '0.76rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
           </div>
-          <div style={{ fontWeight: 500 }}>
-            Showing {displayedSchedules.length} engineer{displayedSchedules.length === 1 ? '' : 's'} · M = Morning, E = Evening (hover cell for details)
+          <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap', alignItems: 'center', fontWeight: 500 }}>
+            <span><strong>F</strong> Free</span>
+            <span><strong>B</strong> Booked</span>
+            <span><strong>L</strong> Leave</span>
+            <span><strong>⚠ C</strong> Conflict</span>
+            <span>· M/E = Morning/Evening</span>
           </div>
         </div>
 
