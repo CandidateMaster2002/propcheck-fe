@@ -5,6 +5,7 @@ import { useToast } from '../context/ToastContext';
 import client from '../api/client';
 import ApproveBookingModal from '../components/bookings/ApproveBookingModal';
 import AssignEngineerModal from '../components/bookings/AssignEngineerModal';
+import AssignValidatorModal from '../components/bookings/AssignValidatorModal';
 import RescheduleBookingModal from '../components/bookings/RescheduleBookingModal';
 
 const CITIES = ['All', 'Bangalore', 'Hyderabad', 'Delhi NCR', 'Mumbai', 'Pune', 'Chennai', 'Others'];
@@ -14,7 +15,7 @@ const STATUSES = [
   { value: 'PENDING_ENGINEER_ASSIGNMENT', label: 'Pending Assignment' },
   { value: 'CONFIRMED', label: 'Confirmed' },
   { value: 'CONFLICT', label: 'Conflict' },
-  { value: 'POSTPONED', label: 'Postponed' },
+  { value: 'POSTPONED', label: 'On Hold' },
   { value: 'CANCELLED', label: 'Cancelled' },
 ];
 
@@ -43,6 +44,7 @@ export default function BookingsPage() {
 
   const [approveTarget, setApproveTarget] = useState(null);
   const [assignTarget, setAssignTarget] = useState(null);
+  const [assignValidatorTarget, setAssignValidatorTarget] = useState(null);
   const [rescheduleTarget, setRescheduleTarget] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
   const [postponingId, setPostponingId] = useState(null);
@@ -271,6 +273,24 @@ export default function BookingsPage() {
                               </button>
                             </>
                           )}
+                          {b.status === 'INSPECTION_DONE' && ['CITY_HEAD', 'SUPER_ADMIN'].includes(role) && (
+                            <button
+                              className="btn"
+                              style={{ padding: '0.3rem 0.75rem', fontSize: '0.75rem', backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', fontWeight: 600 }}
+                              onClick={() => setAssignValidatorTarget(b)}
+                            >
+                              🛡️ {b.validatorName ? 'Change Validator' : 'Allot Validator'}
+                            </button>
+                          )}
+                          {['VALIDATION_DONE', 'REPORT_SENT', 'APPROVED'].includes(b.status) && (
+                            <button
+                              className="btn"
+                              style={{ padding: '0.3rem 0.75rem', fontSize: '0.75rem', backgroundColor: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0', fontWeight: 600 }}
+                              onClick={() => navigate(`/reports/${b.id}`, { state: { booking: b } })}
+                            >
+                              📋 View Report
+                            </button>
+                          )}
                           {b.status !== 'CANCELLED' && b.status !== 'POSTPONED' && (
                             <button
                               className="btn"
@@ -304,6 +324,13 @@ export default function BookingsPage() {
           booking={assignTarget}
           onClose={() => setAssignTarget(null)}
           onSuccess={() => { fetchBookings(); fetchConflicts(); }}
+        />
+      )}
+      {assignValidatorTarget && (
+        <AssignValidatorModal
+          booking={assignValidatorTarget}
+          onClose={() => setAssignValidatorTarget(null)}
+          onSuccess={fetchBookings}
         />
       )}
       {rescheduleTarget && (

@@ -218,16 +218,24 @@ export default function LeadsTable({ leads, users = [], loading, emptyMessage, o
   );
   
   const [paymentFilter, setPaymentFilter] = useState('All');
+  const [visitTypeFilter, setVisitTypeFilter] = useState('All');
   const [showColumnSelector, setShowColumnSelector] = useState(false);
 
-  // Apply payment filter
+  // Apply payment + visit type filter
   const filteredLeads = useMemo(() => {
-    if (paymentFilter === 'All') return leads;
-    if (paymentFilter === 'Data Not Updated' || paymentFilter === 'Unpaid') {
-      return leads.filter(l => l.paymentStatus === 'Unpaid' || l.paymentStatus === 'Data Not Updated' || !l.paymentStatus);
+    let list = leads;
+    if (paymentFilter !== 'All') {
+      if (paymentFilter === 'Data Not Updated' || paymentFilter === 'Unpaid') {
+        list = list.filter(l => l.paymentStatus === 'Unpaid' || l.paymentStatus === 'Data Not Updated' || !l.paymentStatus);
+      } else {
+        list = list.filter(l => l.paymentStatus === paymentFilter);
+      }
     }
-    return leads.filter(l => l.paymentStatus === paymentFilter);
-  }, [leads, paymentFilter]);
+    if (visitTypeFilter !== 'All') {
+      list = list.filter(l => (l.currentBookingType || 'INSPECTION') === visitTypeFilter && l.currentBookingStatus && l.currentBookingStatus !== 'NOT_SCHEDULED' && l.currentBookingStatus !== 'UNBOOKED');
+    }
+    return list;
+  }, [leads, paymentFilter, visitTypeFilter]);
 
   const toggleColumn = (key) => {
     setVisibleColumns(prev => 
@@ -251,23 +259,39 @@ export default function LeadsTable({ leads, users = [], loading, emptyMessage, o
         else if (status === 'INSPECTION_DONE') { bg = '#dbeafe'; color = '#1e40af'; text = 'Inspection Done'; }
         else if (status === 'VALIDATION_DONE') { bg = '#ccfbf1'; color = '#0f766e'; text = 'Validation Done'; }
         else if (status === 'REPORT_SENT') { bg = '#f3e8ff'; color = '#6b21a8'; text = 'Report Sent'; }
-        else if (status === 'POSTPONED') { bg = '#fef3c7'; color = '#b45309'; text = 'Postponed'; }
+        else if (status === 'POSTPONED') { bg = '#fef3c7'; color = '#b45309'; text = 'On Hold'; }
         else if (status === 'CANCELLED' || status === 'POSTPONED_CANCELLED') { bg = '#fee2e2'; color = '#991b1b'; text = 'Cancelled'; }
         else { bg = '#e0e7ff'; color = '#3730a3'; text = status.replace(/_/g, ' '); }
 
         return (
-          <span style={{ 
-            padding: '0.25rem 0.75rem', 
-            borderRadius: '9999px', 
-            fontSize: '0.75rem', 
-            fontWeight: 600, 
-            backgroundColor: bg, 
-            color: color, 
-            whiteSpace: 'nowrap',
-            display: 'inline-block'
-          }}>
-            {text}
-          </span>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'nowrap' }}>
+            <span style={{ 
+              padding: '0.25rem 0.75rem', 
+              borderRadius: '9999px', 
+              fontSize: '0.75rem', 
+              fontWeight: 600, 
+              backgroundColor: bg, 
+              color: color, 
+              whiteSpace: 'nowrap',
+              display: 'inline-block'
+            }}>
+              {text}
+            </span>
+            {lead.currentBookingType === 'REINSPECTION' && (
+              <span style={{
+                padding: '0.2rem 0.5rem',
+                borderRadius: '9999px',
+                fontSize: '0.68rem',
+                fontWeight: 600,
+                backgroundColor: '#faf5ff',
+                color: '#7e22ce',
+                border: '1px solid #e9d5ff',
+                whiteSpace: 'nowrap',
+              }}>
+                🔁 Re-Inspection
+              </span>
+            )}
+          </div>
         );
       }
       case 'inspectionDateAndTime': {
@@ -312,19 +336,39 @@ export default function LeadsTable({ leads, users = [], loading, emptyMessage, o
         border: '1px solid var(--border-color)'
       }}>
         
-        {/* Payment Status Filter Tabs */}
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-muted)', marginRight: '0.5rem' }}>Payment Status:</span>
-          {['All', 'Fully Paid', 'Partially Paid', 'Data Not Updated', 'Refunded'].map(status => (
-            <button 
-              key={status}
-              onClick={() => setPaymentFilter(status)}
-              className={paymentFilter === status ? 'btn btn-primary' : 'btn btn-secondary'}
-              style={{ padding: '0.35rem 0.75rem', fontSize: '0.875rem' }}
-            >
-              {status}
-            </button>
-          ))}
+        {/* Payment Status & Visit Type Filter Tabs */}
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-muted)', marginRight: '0.25rem' }}>Payment:</span>
+            {['All', 'Fully Paid', 'Partially Paid', 'Data Not Updated', 'Refunded'].map(status => (
+              <button 
+                key={status}
+                onClick={() => setPaymentFilter(status)}
+                className={paymentFilter === status ? 'btn btn-primary' : 'btn btn-secondary'}
+                style={{ padding: '0.3rem 0.65rem', fontSize: '0.8rem' }}
+              >
+                {status}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center', borderLeft: '1px solid #e2e8f0', paddingLeft: '0.85rem' }}>
+            <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-muted)', marginRight: '0.25rem' }}>Visit:</span>
+            {[
+              { key: 'All', label: 'All' },
+              { key: 'INSPECTION', label: 'Inspection' },
+              { key: 'REINSPECTION', label: '🔁 Re-Inspection' },
+            ].map(vt => (
+              <button
+                key={vt.key}
+                onClick={() => setVisitTypeFilter(vt.key)}
+                className={visitTypeFilter === vt.key ? 'btn btn-primary' : 'btn btn-secondary'}
+                style={{ padding: '0.3rem 0.65rem', fontSize: '0.8rem' }}
+              >
+                {vt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Column Selector */}
@@ -460,12 +504,11 @@ export default function LeadsTable({ leads, users = [], loading, emptyMessage, o
                           }
                         }
                         if (status === 'INSPECTION_DONE') {
-                          items.push({ value: 'VIEW_REPORT', icon: '🔍', label: 'Review Report & Snags' });
-                          if (canDoValidation) {
-                            items.push({ value: 'MARK_VALIDATION_DONE', icon: '✓', label: 'Mark Validation Done' });
+                          if (['CITY_HEAD', 'SUPER_ADMIN'].includes(role)) {
+                            items.push({ value: 'ASSIGN_VALIDATOR', icon: '🛡️', label: 'Allot Validator' });
                           }
-                          if (role !== 'SALES') {
-                            items.push({ value: 'REPORT_SENT', icon: '✉️', label: 'Send Report' });
+                          if (['Inspection+Re-Inspection', 'Inspection+Re-Inspection+Interior'].includes(lead.inspectionType)) {
+                            items.push({ value: 'BOOK_RECHECK', icon: '🔁', label: 'Book Recheck' });
                           }
                         }
                         if (status === 'VALIDATION_DONE') {
@@ -473,9 +516,15 @@ export default function LeadsTable({ leads, users = [], loading, emptyMessage, o
                           if (role !== 'SALES') {
                             items.push({ value: 'REPORT_SENT', icon: '✉️', label: 'Send Report' });
                           }
+                          if (['Inspection+Re-Inspection', 'Inspection+Re-Inspection+Interior'].includes(lead.inspectionType)) {
+                            items.push({ value: 'BOOK_RECHECK', icon: '🔁', label: 'Book Recheck' });
+                          }
                         }
                         if (status === 'REPORT_SENT') {
                           items.push({ value: 'VIEW_REPORT', icon: '🔍', label: 'View Report & Snags' });
+                          if (['Inspection+Re-Inspection', 'Inspection+Re-Inspection+Interior'].includes(lead.inspectionType)) {
+                            items.push({ value: 'BOOK_RECHECK', icon: '🔁', label: 'Book Recheck' });
+                          }
                         }
 
                         return (

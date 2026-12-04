@@ -2,14 +2,13 @@ import React, { useState, useEffect } from 'react';
 import client from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
+import TimeSlotSelector, { formatBookingDateButton } from './TimeSlotSelector';
 
 const STANDARD_CITIES = ['Bangalore', 'Hyderabad', 'Delhi NCR', 'Mumbai', 'Pune'];
 const REINSPECTION_ELIGIBLE_TYPES = [
   'Inspection+Re-Inspection',
   'Inspection+Re-Inspection+Interior',
 ];
-const MORNING_TIMES = ['09:30', '10:00', '10:30'];
-const EVENING_TIMES = ['13:30', '14:00', '14:30'];
 
 export default function CreateBookingModal({ lead, onClose, onSuccess }) {
   const { id: currentUserId, role } = useAuth();
@@ -18,7 +17,7 @@ export default function CreateBookingModal({ lead, onClose, onSuccess }) {
   const isCustomer = role === 'CUSTOMER';
   
   // Form State
-  const [bookingType, setBookingType] = useState('INSPECTION');
+  const [bookingType, setBookingType] = useState(lead?.defaultBookingType || 'INSPECTION');
   const [date, setDate] = useState('');
   const [slot, setSlot] = useState('');
   const [slotTime, setSlotTime] = useState('');
@@ -107,22 +106,9 @@ export default function CreateBookingModal({ lead, onClose, onSuccess }) {
 
   const isFormValid = lead && date && slot && slotTime;
 
-  const formatDateButton = (dateStr) => {
-    const d = new Date(dateStr);
-    const today = new Date();
-    const tomorrow = new Date(); tomorrow.setDate(today.getDate() + 1);
-    
-    const isToday = d.toDateString() === today.toDateString();
-    const isTomorrow = d.toDateString() === tomorrow.toDateString();
-    const formatted = d.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' });
-
-    if (isToday) return `Today (${formatted})`;
-    if (isTomorrow) return `Tomorrow (${formatted})`;
-    return formatted;
-  };
-
   const visibleDates = showAllDates ? calendarData : calendarData.slice(0, 6);
   const selectedDayData = calendarData.find(d => d.date === date);
+  const selectedDateInfo = formatBookingDateButton(date);
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -143,14 +129,15 @@ export default function CreateBookingModal({ lead, onClose, onSuccess }) {
           {/* Type */}
           <div className="form-group">
             <label>Booking Type</label>
-            <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
+            <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
               <button
                 type="button"
                 onClick={() => { setBookingType('INSPECTION'); setDate(''); setSlot(''); setSlotTime(''); }}
                 style={{
-                  flex: 1, padding: '0.875rem', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer',
-                  border: `2px solid ${bookingType === 'INSPECTION' ? 'var(--primary-color)' : 'var(--border-color)'}`,
+                  flex: 1, padding: '0.75rem 1rem', borderRadius: '0.625rem', fontWeight: 600, cursor: 'pointer',
+                  border: `1.5px solid ${bookingType === 'INSPECTION' ? 'var(--primary-color)' : 'var(--border-color)'}`,
                   backgroundColor: bookingType === 'INSPECTION' ? '#eef2ff' : 'white',
+                  color: bookingType === 'INSPECTION' ? 'var(--primary-color)' : 'var(--text-main)',
                   transition: 'all 0.15s'
                 }}
               >
@@ -161,9 +148,10 @@ export default function CreateBookingModal({ lead, onClose, onSuccess }) {
                   type="button"
                   onClick={() => { setBookingType('REINSPECTION'); setDate(''); setSlot(''); setSlotTime(''); }}
                   style={{
-                    flex: 1, padding: '0.875rem', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer',
-                    border: `2px solid ${bookingType === 'REINSPECTION' ? 'var(--primary-color)' : 'var(--border-color)'}`,
+                    flex: 1, padding: '0.75rem 1rem', borderRadius: '0.625rem', fontWeight: 600, cursor: 'pointer',
+                    border: `1.5px solid ${bookingType === 'REINSPECTION' ? 'var(--primary-color)' : 'var(--border-color)'}`,
                     backgroundColor: bookingType === 'REINSPECTION' ? '#eef2ff' : 'white',
+                    color: bookingType === 'REINSPECTION' ? 'var(--primary-color)' : 'var(--text-main)',
                     transition: 'all 0.15s'
                   }}
                 >
@@ -187,6 +175,7 @@ export default function CreateBookingModal({ lead, onClose, onSuccess }) {
                 {visibleDates.map(day => {
                   const isSelected = date === day.date;
                   const isDisabled = !day.anyAvailable;
+                  const dateLabel = formatBookingDateButton(day.date);
                   return (
                     <button
                       key={day.date}
@@ -194,15 +183,25 @@ export default function CreateBookingModal({ lead, onClose, onSuccess }) {
                       disabled={isDisabled}
                       onClick={() => { setDate(day.date); setSlot(''); setSlotTime(''); }}
                       style={{
-                        padding: '0.625rem 1rem', borderRadius: '0.5rem', cursor: isDisabled ? 'not-allowed' : 'pointer',
-                        border: `2px solid ${isSelected ? 'var(--primary-color)' : 'var(--border-color)'}`,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        minWidth: '84px',
+                        padding: '0.5rem 0.85rem',
+                        borderRadius: '0.625rem',
+                        cursor: isDisabled ? 'not-allowed' : 'pointer',
+                        border: `1.5px solid ${isSelected ? 'var(--primary-color)' : 'var(--border-color)'}`,
                         backgroundColor: isDisabled ? '#f3f4f6' : isSelected ? '#eef2ff' : 'white',
-                        color: isDisabled ? '#9ca3af' : 'var(--text-main)',
-                        fontWeight: isSelected ? 600 : 400,
+                        color: isDisabled ? '#9ca3af' : isSelected ? 'var(--primary-color)' : 'var(--text-main)',
                         transition: 'all 0.15s'
                       }}
                     >
-                      {formatDateButton(day.date)}
+                      <span style={{ fontWeight: isSelected ? 600 : 500, fontSize: '0.85rem', lineHeight: 1.25 }}>
+                        {dateLabel.primary}
+                      </span>
+                      <span style={{ fontSize: '0.7rem', opacity: isDisabled ? 0.7 : 0.75, marginTop: '0.1rem', lineHeight: 1.1 }}>
+                        {dateLabel.secondary}
+                      </span>
                     </button>
                   );
                 })}
@@ -211,77 +210,50 @@ export default function CreateBookingModal({ lead, onClose, onSuccess }) {
                     type="button"
                     onClick={() => setShowAllDates(true)}
                     style={{
-                      padding: '0.625rem 1rem', borderRadius: '0.5rem', cursor: 'pointer',
-                      border: '2px dashed var(--border-color)', backgroundColor: 'transparent',
-                      color: 'var(--text-muted)', fontWeight: 500
+                      padding: '0.5rem 0.9rem', borderRadius: '0.625rem', cursor: 'pointer',
+                      border: '1.5px dashed var(--border-color)', backgroundColor: 'transparent',
+                      color: 'var(--text-muted)', fontWeight: 500, fontSize: '0.8125rem'
                     }}
                   >
-                    Show more dates...
+                    + More dates
                   </button>
                 )}
               </div>
             )}
           </div>
 
-          {/* Slot */}
-          <div className="form-group" style={{ marginTop: '1.5rem', opacity: date ? 1 : 0.5, pointerEvents: date ? 'auto' : 'none' }}>
-            <label>Select Slot</label>
-            <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
-              <button
-                type="button"
-                disabled={!selectedDayData?.morningAvailable}
-                onClick={() => { setSlot('MORNING'); setSlotTime(''); }}
-                style={{
-                  flex: 1, padding: '0.875rem', borderRadius: '0.5rem', cursor: !selectedDayData?.morningAvailable ? 'not-allowed' : 'pointer',
-                  border: `2px solid ${slot === 'MORNING' ? 'var(--primary-color)' : 'var(--border-color)'}`,
-                  backgroundColor: !selectedDayData?.morningAvailable ? '#f3f4f6' : slot === 'MORNING' ? '#eef2ff' : 'white',
-                  color: !selectedDayData?.morningAvailable ? '#9ca3af' : 'var(--text-main)',
-                  fontWeight: slot === 'MORNING' ? 600 : 400,
-                  transition: 'all 0.15s'
-                }}
-              >
-                🌅 Morning <span style={{ fontWeight: 400, color: 'inherit', fontSize: '0.75rem', display: 'block' }}>09:30 - 10:30</span>
-              </button>
-              <button
-                type="button"
-                disabled={!selectedDayData?.eveningAvailable}
-                onClick={() => { setSlot('EVENING'); setSlotTime(''); }}
-                style={{
-                  flex: 1, padding: '0.875rem', borderRadius: '0.5rem', cursor: !selectedDayData?.eveningAvailable ? 'not-allowed' : 'pointer',
-                  border: `2px solid ${slot === 'EVENING' ? 'var(--primary-color)' : 'var(--border-color)'}`,
-                  backgroundColor: !selectedDayData?.eveningAvailable ? '#f3f4f6' : slot === 'EVENING' ? '#eef2ff' : 'white',
-                  color: !selectedDayData?.eveningAvailable ? '#9ca3af' : 'var(--text-main)',
-                  fontWeight: slot === 'EVENING' ? 600 : 400,
-                  transition: 'all 0.15s'
-                }}
-              >
-                🌆 Evening <span style={{ fontWeight: 400, color: 'inherit', fontSize: '0.75rem', display: 'block' }}>13:30 - 14:30</span>
-              </button>
-            </div>
-          </div>
+          {/* Direct One-Click Morning & Evening Time Selector */}
+          <TimeSlotSelector
+            hasDate={Boolean(date)}
+            selectedDayData={selectedDayData}
+            selectedSlot={slot}
+            selectedTime={slotTime}
+            onSelect={(nextSlot, nextTime) => {
+              setSlot(nextSlot);
+              setSlotTime(nextTime);
+            }}
+          />
 
-          {/* Time */}
-          {slot && (
-            <div className="form-group" style={{ marginTop: '1.5rem' }}>
-              <label>Select Time</label>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
-                {(slot === 'MORNING' ? MORNING_TIMES : EVENING_TIMES).map(t => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setSlotTime(t)}
-                    style={{
-                      padding: '0.5rem 1rem', borderRadius: '0.5rem', cursor: 'pointer',
-                      border: `2px solid ${slotTime === t ? 'var(--primary-color)' : 'var(--border-color)'}`,
-                      backgroundColor: slotTime === t ? '#eef2ff' : 'white',
-                      fontWeight: slotTime === t ? 600 : 400,
-                      transition: 'all 0.15s'
-                    }}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
+          {/* Selection Summary */}
+          {isFormValid && (
+            <div style={{
+              marginTop: '1.25rem',
+              padding: '0.75rem 1rem',
+              borderRadius: '0.625rem',
+              backgroundColor: '#f0fdf4',
+              border: '1px solid #bbf7d0',
+              color: '#166534',
+              fontSize: '0.875rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.5rem',
+              flexWrap: 'wrap',
+            }}>
+              <span>
+                📅 <strong>{selectedDateInfo.primary} ({selectedDateInfo.secondary})</strong> · {slot === 'MORNING' ? '🌅 Morning' : '🌆 Evening'} at <strong>{slotTime}</strong>
+              </span>
+              <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>Ready to confirm</span>
             </div>
           )}
 

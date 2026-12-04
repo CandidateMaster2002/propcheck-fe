@@ -37,16 +37,7 @@ export function extractYmd(value) {
  * Return the default datePreset when bookingFilter changes.
  */
 export function getDefaultDatePresetForStatus(bookingFilter) {
-  if (
-    [
-      'UNBOOKED',
-      'PENDING_ENGINEER',
-      'ENGINEER_ALLOTTED',
-      'INSPECTION_DONE',
-      'VALIDATION_DONE',
-      'REPORT_SENT',
-    ].includes(bookingFilter)
-  ) {
+  if (['UNBOOKED', 'PENDING_ENGINEER', 'ENGINEER_ALLOTTED'].includes(bookingFilter)) {
     return 'TODAY';
   }
   return 'ALL';
@@ -108,4 +99,23 @@ export function filterLeadsByDate(leads, { bookingFilter, datePreset, customDate
   }
 
   return filtered;
+}
+
+export function loadSavedFilters(storageKey, defaults) {
+  try {
+    const raw = sessionStorage.getItem(storageKey);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    return { ...defaults, ...parsed };
+  } catch {
+    return defaults;
+  }
+}
+
+export function saveFilters(storageKey, filters) {
+  try {
+    sessionStorage.setItem(storageKey, JSON.stringify(filters));
+  } catch {
+    // ignore storage quota errors
+  }
 }

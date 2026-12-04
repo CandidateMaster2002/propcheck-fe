@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import client from '../api/client';
 import LeadsTable from '../components/LeadsTable';
 import DateFilterControl from '../components/DateFilterControl';
-import { filterLeadsByDate, getDefaultDatePresetForStatus, getTodayYmd } from '../utils/leadDateFilter';
+import { filterLeadsByDate, getDefaultDatePresetForStatus, getTodayYmd, loadSavedFilters, saveFilters } from '../utils/leadDateFilter';
 import ConflictWidget from '../components/bookings/ConflictWidget';
 import CreateBookingModal from '../components/bookings/CreateBookingModal';
 
@@ -15,18 +15,46 @@ export default function SalesDashboard() {
   const { logout, name, id: userId, city, role, canValidate } = useAuth();
   const navigate = useNavigate();
 
+  const initialFilters = useMemo(
+    () =>
+      loadSavedFilters('propcheck_filters_sales', {
+        searchQuery: '',
+        cityFilter: city || '',
+        ownerFilter: 'All',
+        bookingFilter: 'ALL',
+        datePreset: 'ALL',
+        customDate: getTodayYmd(),
+        rangeStart: getTodayYmd(),
+        rangeEnd: getTodayYmd(),
+      }),
+    [city]
+  );
+
   const [leads, setLeads] = useState([]);
-  const [cityFilter, setCityFilter] = useState(city || '');
-  const [ownerFilter, setOwnerFilter] = useState('All');
+  const [cityFilter, setCityFilter] = useState(initialFilters.cityFilter);
+  const [ownerFilter, setOwnerFilter] = useState(initialFilters.ownerFilter);
   const [allUsers, setAllUsers] = useState([]);
   const salesUsers = allUsers.filter(u => u.role === 'SALES');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [bookingFilter, setBookingFilter] = useState('ALL');
-  const [datePreset, setDatePreset] = useState('ALL');
-  const [customDate, setCustomDate] = useState(getTodayYmd());
-  const [rangeStart, setRangeStart] = useState(getTodayYmd());
-  const [rangeEnd, setRangeEnd] = useState(getTodayYmd());
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
+  const [bookingFilter, setBookingFilter] = useState(initialFilters.bookingFilter);
+  const [datePreset, setDatePreset] = useState(initialFilters.datePreset);
+  const [customDate, setCustomDate] = useState(initialFilters.customDate);
+  const [rangeStart, setRangeStart] = useState(initialFilters.rangeStart);
+  const [rangeEnd, setRangeEnd] = useState(initialFilters.rangeEnd);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialFilters.searchQuery);
+
+  useEffect(() => {
+    saveFilters('propcheck_filters_sales', {
+      searchQuery,
+      cityFilter,
+      ownerFilter,
+      bookingFilter,
+      datePreset,
+      customDate,
+      rangeStart,
+      rangeEnd,
+    });
+  }, [searchQuery, cityFilter, ownerFilter, bookingFilter, datePreset, customDate, rangeStart, rangeEnd]);
   const [bookingLeadTarget, setBookingLeadTarget] = useState(null);
   
   // States for modals
@@ -115,6 +143,11 @@ export default function SalesDashboard() {
 
     if (action === 'VIEW_REPORT') {
       navigate(`/reports/${bookingId}`, { state: { booking: lead } });
+      return;
+    }
+
+    if (action === 'BOOK_RECHECK') {
+      setBookingLeadTarget({ ...lead, defaultBookingType: 'REINSPECTION' });
       return;
     }
     
@@ -224,30 +257,17 @@ export default function SalesDashboard() {
 
         <ConflictWidget />
 
-        <div className="card">
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', gap: '1rem' }}>
-            <h2 style={{ marginBottom: 0 }}>Customers & Leads</h2>
-            
-            <div>
-              <button 
-                className="btn btn-primary" 
-                onClick={handleSync} 
-                disabled={syncing}
-              >
-                {syncing ? 'Syncing...' : '🔄 Sync Zoho Leads'}
-              </button>
-              {syncMessage && (
-                <div style={{ marginTop: '0.25rem', color: 'var(--success-color)', fontSize: '0.75rem', position: 'absolute' }}>
-                  {syncMessage}
-                </div>
-              )}
-              {syncError && (
-                <div style={{ marginTop: '0.25rem', color: 'var(--error-color)', fontSize: '0.75rem', position: 'absolute' }}>
-                  {syncError}
-                </div>
-              )}
+        <div className="card" style={{ padding: '1rem 1.15rem', borderRadius: '0.85rem', border: '1px solid #e2e8f0', boxShadow: '0 4px 20px rgba(15, 23, 42, 0.04)' }}>
+          {syncMessage && (
+            <div style={{ marginBottom: '0.75rem', padding: '0.65rem 0.9rem', borderRadius: '0.5rem', background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', fontSize: '0.85rem' }}>
+              ✅ {syncMessage}
             </div>
-          </div>
+          )}
+          {syncError && (
+            <div style={{ marginBottom: '0.75rem', padding: '0.65rem 0.9rem', borderRadius: '0.5rem', background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', fontSize: '0.85rem' }}>
+              {syncError}
+            </div>
+          )}
           
           {/* Compact Unified Filters Panel */}
           <div style={{ 
@@ -256,11 +276,11 @@ export default function SalesDashboard() {
             gap: '0.75rem', 
             marginBottom: '0.75rem', 
             background: '#f8fafc', 
-            padding: '0.9rem 1rem', 
-            borderRadius: '0.65rem', 
+            padding: '0.85rem 1rem', 
+            borderRadius: '0.7rem', 
             border: '1px solid #e2e8f0' 
           }}>
-            <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '0.55rem', alignItems: 'center', flexWrap: 'wrap' }}>
               <div style={{ position: 'relative', flex: '1 1 280px' }}>
                 <span style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '0.85rem', pointerEvents: 'none' }}>
                   🔍
@@ -272,7 +292,7 @@ export default function SalesDashboard() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   style={{
                     width: '100%',
-                    padding: '0.55rem 0.85rem 0.55rem 2.15rem',
+                    padding: '0.52rem 0.85rem 0.52rem 2.15rem',
                     borderRadius: '0.5rem',
                     border: '1px solid #cbd5e1',
                     background: '#ffffff',
@@ -292,11 +312,39 @@ export default function SalesDashboard() {
                     setBookingFilter('ALL');
                     setDatePreset('ALL');
                   }}
-                  style={{ padding: '0.5rem 0.85rem', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
+                  style={{ padding: '0.48rem 0.8rem', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
                 >
                   ✕ Reset
                 </button>
               )}
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => fetchLeads(cityFilter, debouncedSearch, bookingFilter, ownerFilter)}
+                disabled={loadingLeads}
+                title="Refresh Leads"
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  padding: 0,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: '0.5rem',
+                  fontSize: '1rem',
+                }}
+              >
+                {loadingLeads ? '…' : '↻'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleSync}
+                disabled={syncing}
+                style={{ padding: '0.5rem 0.95rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
+              >
+                {syncing ? 'Syncing...' : '🔄 Sync Zoho'}
+              </button>
             </div>
 
             <div style={{
@@ -354,7 +402,8 @@ export default function SalesDashboard() {
                 <option value="INSPECTION_DONE">Inspection Done</option>
                 <option value="VALIDATION_DONE">Validation Done</option>
                 <option value="REPORT_SENT">Report Sent</option>
-                <option value="POSTPONED_CANCELLED">Postponed / Cancelled</option>
+                <option value="POSTPONED">On Hold</option>
+                <option value="CANCELLED">Cancelled</option>
               </select>
             </div>
 

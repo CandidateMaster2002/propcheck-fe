@@ -7,9 +7,10 @@ import LeadsTable from '../components/LeadsTable';
 import ConflictWidget from '../components/bookings/ConflictWidget';
 import CreateBookingModal from '../components/bookings/CreateBookingModal';
 import AssignEngineerModal from '../components/bookings/AssignEngineerModal';
+import AssignValidatorModal from '../components/bookings/AssignValidatorModal';
 import RescheduleBookingModal from '../components/bookings/RescheduleBookingModal';
 import DateFilterControl from '../components/DateFilterControl';
-import { filterLeadsByDate, getDefaultDatePresetForStatus, getTodayYmd } from '../utils/leadDateFilter';
+import { filterLeadsByDate, getDefaultDatePresetForStatus, getTodayYmd, loadSavedFilters, saveFilters } from '../utils/leadDateFilter';
 
 function AddUserModal({ isSuperAdmin, onClose, onSuccess }) {
   const [userType, setUserType] = useState('SALES');
@@ -292,19 +293,48 @@ export default function AdminDashboard() {
   }, [profileMenuOpen]);
 
   // Operations (City Lead + Sales + Validator all-access) state
+  const initialFilters = useMemo(
+    () =>
+      loadSavedFilters('propcheck_filters_admin', {
+        searchQuery: '',
+        selectedCity: '',
+        ownerFilter: 'All',
+        bookingFilter: 'ALL',
+        datePreset: 'ALL',
+        customDate: getTodayYmd(),
+        rangeStart: getTodayYmd(),
+        rangeEnd: getTodayYmd(),
+      }),
+    []
+  );
+
   const [leads, setLeads] = useState([]);
   const [loadingLeads, setLoadingLeads] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [selectedCity, setSelectedCity] = useState('');
-  const [ownerFilter, setOwnerFilter] = useState('All');
-  const [bookingFilter, setBookingFilter] = useState('ALL');
-  const [datePreset, setDatePreset] = useState('ALL');
-  const [customDate, setCustomDate] = useState(getTodayYmd());
-  const [rangeStart, setRangeStart] = useState(getTodayYmd());
-  const [rangeEnd, setRangeEnd] = useState(getTodayYmd());
+  const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialFilters.searchQuery);
+  const [selectedCity, setSelectedCity] = useState(initialFilters.selectedCity);
+  const [ownerFilter, setOwnerFilter] = useState(initialFilters.ownerFilter);
+  const [bookingFilter, setBookingFilter] = useState(initialFilters.bookingFilter);
+  const [datePreset, setDatePreset] = useState(initialFilters.datePreset);
+  const [customDate, setCustomDate] = useState(initialFilters.customDate);
+  const [rangeStart, setRangeStart] = useState(initialFilters.rangeStart);
+  const [rangeEnd, setRangeEnd] = useState(initialFilters.rangeEnd);
+
+  useEffect(() => {
+    saveFilters('propcheck_filters_admin', {
+      searchQuery,
+      selectedCity,
+      ownerFilter,
+      bookingFilter,
+      datePreset,
+      customDate,
+      rangeStart,
+      rangeEnd,
+    });
+  }, [searchQuery, selectedCity, ownerFilter, bookingFilter, datePreset, customDate, rangeStart, rangeEnd]);
   const [bookingLeadTarget, setBookingLeadTarget] = useState(null);
   const [assignEngineerTarget, setAssignEngineerTarget] = useState(null);
+  const [assignValidatorTarget, setAssignValidatorTarget] = useState(null);
   const [rescheduleTarget, setRescheduleTarget] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState('');
@@ -371,6 +401,16 @@ export default function AdminDashboard() {
 
     if (action === 'VIEW_REPORT') {
       navigate(`/reports/${bookingId}`, { state: { booking: lead } });
+      return;
+    }
+
+    if (action === 'ASSIGN_VALIDATOR') {
+      setAssignValidatorTarget({ ...lead, id: bookingId });
+      return;
+    }
+
+    if (action === 'BOOK_RECHECK') {
+      setBookingLeadTarget({ ...lead, defaultBookingType: 'REINSPECTION' });
       return;
     }
 
@@ -560,35 +600,14 @@ export default function AdminDashboard() {
           <>
             <ConflictWidget city={selectedCity} />
 
-            <div className="card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <h2 style={{ marginBottom: 0 }}>Customers & Leads</h2>
-                  <button
-                    className="btn btn-secondary"
-                    onClick={fetchLeads}
-                    disabled={loadingLeads}
-                    style={{ padding: '0.3rem 0.75rem', fontSize: '0.875rem' }}
-                  >
-                    {loadingLeads ? '...' : 'Refresh'}
-                  </button>
-                </div>
-                <button
-                  className="btn btn-primary"
-                  onClick={handleSync}
-                  disabled={syncing}
-                >
-                  {syncing ? 'Syncing...' : '🔄 Sync Zoho Leads'}
-                </button>
-              </div>
-
+            <div className="card" style={{ padding: '1rem 1.15rem', borderRadius: '0.85rem', border: '1px solid #e2e8f0', boxShadow: '0 4px 20px rgba(15, 23, 42, 0.04)' }}>
               {syncMessage && (
-                <div style={{ marginBottom: '1rem', padding: '0.75rem 1rem', borderRadius: '0.5rem', background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', fontSize: '0.875rem' }}>
+                <div style={{ marginBottom: '0.75rem', padding: '0.65rem 0.9rem', borderRadius: '0.5rem', background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', fontSize: '0.85rem' }}>
                   ✅ {syncMessage}
                 </div>
               )}
               {syncError && (
-                <div style={{ marginBottom: '1rem', padding: '0.75rem 1rem', borderRadius: '0.5rem', background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', fontSize: '0.875rem' }}>
+                <div style={{ marginBottom: '0.75rem', padding: '0.65rem 0.9rem', borderRadius: '0.5rem', background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', fontSize: '0.85rem' }}>
                   {syncError}
                 </div>
               )}
@@ -600,11 +619,11 @@ export default function AdminDashboard() {
                 gap: '0.75rem',
                 marginBottom: '0.75rem',
                 background: '#f8fafc',
-                padding: '0.9rem 1rem',
-                borderRadius: '0.65rem',
+                padding: '0.85rem 1rem',
+                borderRadius: '0.7rem',
                 border: '1px solid #e2e8f0',
               }}>
-                <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '0.55rem', alignItems: 'center', flexWrap: 'wrap' }}>
                   <div style={{ position: 'relative', flex: '1 1 280px' }}>
                     <span style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '0.85rem', pointerEvents: 'none' }}>
                       🔍
@@ -616,7 +635,7 @@ export default function AdminDashboard() {
                       onChange={(e) => setSearchQuery(e.target.value)}
                       style={{
                         width: '100%',
-                        padding: '0.55rem 0.85rem 0.55rem 2.15rem',
+                        padding: '0.52rem 0.85rem 0.52rem 2.15rem',
                         borderRadius: '0.5rem',
                         border: '1px solid #cbd5e1',
                         background: '#ffffff',
@@ -636,11 +655,39 @@ export default function AdminDashboard() {
                         setBookingFilter('ALL');
                         setDatePreset('ALL');
                       }}
-                      style={{ padding: '0.5rem 0.85rem', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
+                      style={{ padding: '0.48rem 0.8rem', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
                     >
                       ✕ Reset
                     </button>
                   )}
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={fetchLeads}
+                    disabled={loadingLeads}
+                    title="Refresh Leads"
+                    style={{
+                      width: '36px',
+                      height: '36px',
+                      padding: 0,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: '0.5rem',
+                      fontSize: '1rem',
+                    }}
+                  >
+                    {loadingLeads ? '…' : '↻'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handleSync}
+                    disabled={syncing}
+                    style={{ padding: '0.5rem 0.95rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
+                  >
+                    {syncing ? 'Syncing...' : '🔄 Sync Zoho'}
+                  </button>
                 </div>
 
                 <div style={{
@@ -699,7 +746,8 @@ export default function AdminDashboard() {
                     <option value="INSPECTION_DONE">Inspection Done</option>
                     <option value="VALIDATION_DONE">Validation Done</option>
                     <option value="REPORT_SENT">Report Sent</option>
-                    <option value="POSTPONED_CANCELLED">Postponed / Cancelled</option>
+                    <option value="POSTPONED">On Hold</option>
+                    <option value="CANCELLED">Cancelled</option>
                   </select>
                 </div>
 
@@ -998,6 +1046,14 @@ export default function AdminDashboard() {
           <AssignEngineerModal
             booking={assignEngineerTarget}
             onClose={() => setAssignEngineerTarget(null)}
+            onSuccess={fetchLeads}
+          />
+        )}
+
+        {assignValidatorTarget && (
+          <AssignValidatorModal
+            booking={assignValidatorTarget}
+            onClose={() => setAssignValidatorTarget(null)}
             onSuccess={fetchLeads}
           />
         )}

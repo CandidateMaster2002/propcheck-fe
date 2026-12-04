@@ -7,30 +7,60 @@ import ConflictWidget from '../components/bookings/ConflictWidget';
 import CreateBookingModal from '../components/bookings/CreateBookingModal';
 
 import AssignEngineerModal from '../components/bookings/AssignEngineerModal';
+import AssignValidatorModal from '../components/bookings/AssignValidatorModal';
 import RescheduleBookingModal from '../components/bookings/RescheduleBookingModal';
 import DateFilterControl from '../components/DateFilterControl';
-import { filterLeadsByDate, getDefaultDatePresetForStatus, getTodayYmd } from '../utils/leadDateFilter';
+import { filterLeadsByDate, getDefaultDatePresetForStatus, getTodayYmd, loadSavedFilters, saveFilters } from '../utils/leadDateFilter';
 
 export default function CityHeadDashboard() {
   const { logout, name, city, id: userId, role, canValidate } = useAuth();
   const navigate = useNavigate();
 
+  const initialFilters = useMemo(
+    () =>
+      loadSavedFilters('propcheck_filters_cityhead', {
+        searchQuery: '',
+        selectedCity: city || 'Hyderabad',
+        ownerFilter: 'All',
+        bookingFilter: 'ALL',
+        datePreset: 'ALL',
+        customDate: getTodayYmd(),
+        rangeStart: getTodayYmd(),
+        rangeEnd: getTodayYmd(),
+      }),
+    [city]
+  );
+
   const [leads, setLeads] = useState([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [bookingFilter, setBookingFilter] = useState('ALL');
-  const [datePreset, setDatePreset] = useState('ALL');
-  const [customDate, setCustomDate] = useState(getTodayYmd());
-  const [rangeStart, setRangeStart] = useState(getTodayYmd());
-  const [rangeEnd, setRangeEnd] = useState(getTodayYmd());
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
+  const [bookingFilter, setBookingFilter] = useState(initialFilters.bookingFilter);
+  const [datePreset, setDatePreset] = useState(initialFilters.datePreset);
+  const [customDate, setCustomDate] = useState(initialFilters.customDate);
+  const [rangeStart, setRangeStart] = useState(initialFilters.rangeStart);
+  const [rangeEnd, setRangeEnd] = useState(initialFilters.rangeEnd);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialFilters.searchQuery);
   const [bookingLeadTarget, setBookingLeadTarget] = useState(null);
   
   // States for modals
   const [assignEngineerTarget, setAssignEngineerTarget] = useState(null);
+  const [assignValidatorTarget, setAssignValidatorTarget] = useState(null);
   const [rescheduleTarget, setRescheduleTarget] = useState(null);
   
-  const [selectedCity, setSelectedCity] = useState(city || 'Hyderabad');
-  const [ownerFilter, setOwnerFilter] = useState('All');
+  const [selectedCity, setSelectedCity] = useState(initialFilters.selectedCity);
+  const [ownerFilter, setOwnerFilter] = useState(initialFilters.ownerFilter);
+
+  useEffect(() => {
+    saveFilters('propcheck_filters_cityhead', {
+      searchQuery,
+      selectedCity,
+      ownerFilter,
+      bookingFilter,
+      datePreset,
+      customDate,
+      rangeStart,
+      rangeEnd,
+    });
+  }, [searchQuery, selectedCity, ownerFilter, bookingFilter, datePreset, customDate, rangeStart, rangeEnd]);
   const [allUsers, setAllUsers] = useState([]);
   const salesUsers = allUsers.filter(u => u.role === 'SALES');
 
@@ -98,6 +128,16 @@ export default function CityHeadDashboard() {
     
     if (action === 'VIEW_REPORT') {
       navigate(`/reports/${bookingId}`, { state: { booking: lead } });
+      return;
+    }
+
+    if (action === 'ASSIGN_VALIDATOR') {
+      setAssignValidatorTarget({ ...lead, id: bookingId });
+      return;
+    }
+
+    if (action === 'BOOK_RECHECK') {
+      setBookingLeadTarget({ ...lead, defaultBookingType: 'REINSPECTION' });
       return;
     }
     
@@ -210,16 +250,7 @@ export default function CityHeadDashboard() {
 
         <ConflictWidget city={selectedCity} />
 
-        <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <h2 style={{ marginBottom: 0 }}>Customers & Leads</h2>
-              <button className="btn btn-secondary" onClick={fetchLeads} disabled={loadingLeads} style={{ padding: '0.3rem 0.75rem', fontSize: '0.875rem' }}>
-                {loadingLeads ? '...' : 'Refresh'}
-              </button>
-            </div>
-          </div>
-          
+        <div className="card" style={{ padding: '1rem 1.15rem', borderRadius: '0.85rem', border: '1px solid #e2e8f0', boxShadow: '0 4px 20px rgba(15, 23, 42, 0.04)' }}>
           {/* Compact Unified Filters Panel */}
           <div style={{ 
             display: 'flex',
@@ -227,11 +258,11 @@ export default function CityHeadDashboard() {
             gap: '0.75rem', 
             marginBottom: '0.75rem', 
             background: '#f8fafc', 
-            padding: '0.9rem 1rem', 
-            borderRadius: '0.65rem', 
+            padding: '0.85rem 1rem', 
+            borderRadius: '0.7rem', 
             border: '1px solid #e2e8f0' 
           }}>
-            <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '0.55rem', alignItems: 'center', flexWrap: 'wrap' }}>
               <div style={{ position: 'relative', flex: '1 1 280px' }}>
                 <span style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '0.85rem', pointerEvents: 'none' }}>
                   🔍
@@ -243,7 +274,7 @@ export default function CityHeadDashboard() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   style={{
                     width: '100%',
-                    padding: '0.55rem 0.85rem 0.55rem 2.15rem',
+                    padding: '0.52rem 0.85rem 0.52rem 2.15rem',
                     borderRadius: '0.5rem',
                     border: '1px solid #cbd5e1',
                     background: '#ffffff',
@@ -262,11 +293,30 @@ export default function CityHeadDashboard() {
                     setBookingFilter('ALL');
                     setDatePreset('ALL');
                   }}
-                  style={{ padding: '0.5rem 0.85rem', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
+                  style={{ padding: '0.48rem 0.8rem', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
                 >
                   ✕ Reset
                 </button>
               )}
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={fetchLeads}
+                disabled={loadingLeads}
+                title="Refresh Leads"
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  padding: 0,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: '0.5rem',
+                  fontSize: '1rem',
+                }}
+              >
+                {loadingLeads ? '…' : '↻'}
+              </button>
             </div>
 
             <div style={{
@@ -324,7 +374,8 @@ export default function CityHeadDashboard() {
                 <option value="INSPECTION_DONE">Inspection Done</option>
                 <option value="VALIDATION_DONE">Validation Done</option>
                 <option value="REPORT_SENT">Report Sent</option>
-                <option value="POSTPONED_CANCELLED">Postponed / Cancelled</option>
+                <option value="POSTPONED">On Hold</option>
+                <option value="CANCELLED">Cancelled</option>
               </select>
             </div>
 
@@ -365,6 +416,14 @@ export default function CityHeadDashboard() {
           <AssignEngineerModal 
             booking={assignEngineerTarget}
             onClose={() => setAssignEngineerTarget(null)}
+            onSuccess={fetchLeads}
+          />
+        )}
+
+        {assignValidatorTarget && (
+          <AssignValidatorModal
+            booking={assignValidatorTarget}
+            onClose={() => setAssignValidatorTarget(null)}
             onSuccess={fetchLeads}
           />
         )}

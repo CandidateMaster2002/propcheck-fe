@@ -720,47 +720,15 @@ export default function InspectionReportView({
         )}
       </div>
 
-      {/* Validator QC Approval Panel */}
-      {isValidator && !isValidated && onValidate && (
+      {/* QC Validation Notice (Mobile App Only) */}
+      {!isValidated && (
         <div style={{ ...cardStyle, border: '1px solid #fde68a', backgroundColor: '#fffbeb' }}>
-          <div style={{ fontSize: '1rem', fontWeight: 700, color: '#92400e', marginBottom: '0.5rem' }}>
-            QC Validation & Approval
+          <div style={{ fontSize: '1rem', fontWeight: 700, color: '#92400e', marginBottom: '0.35rem' }}>
+            Pending Mobile App Validation
           </div>
-          <p style={{ margin: '0 0 0.75rem', fontSize: '0.85rem', color: '#78350f' }}>
-            Review all spaces, snags, and photos above before marking this inspection as Quality Validated.
+          <p style={{ margin: 0, fontSize: '0.85rem', color: '#78350f' }}>
+            Validation can only be performed by the allotted Validator (City Lead or another Engineer) in the mobile app.
           </p>
-          <textarea
-            value={remarks}
-            onChange={(e) => setRemarks(e.target.value)}
-            placeholder="Optional validator remarks..."
-            rows={2}
-            style={{
-              width: '100%',
-              padding: '0.6rem 0.75rem',
-              borderRadius: '8px',
-              border: '1px solid #fcd34d',
-              marginBottom: '0.75rem',
-              fontSize: '0.875rem',
-              boxSizing: 'border-box',
-            }}
-          />
-          <button
-            type="button"
-            disabled={validating}
-            onClick={handleValidateClick}
-            style={{
-              padding: '0.6rem 1.25rem',
-              borderRadius: '8px',
-              border: 'none',
-              background: '#16a34a',
-              color: '#ffffff',
-              fontWeight: 600,
-              fontSize: '0.875rem',
-              cursor: validating ? 'not-allowed' : 'pointer',
-            }}
-          >
-            {validating ? 'Validating...' : '✓ Approve & Mark Validation Done'}
-          </button>
         </div>
       )}
 
