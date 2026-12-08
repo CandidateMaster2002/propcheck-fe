@@ -10,7 +10,11 @@ const STANDARD_CITIES = ['Bangalore', 'Hyderabad', 'Delhi NCR', 'Mumbai', 'Pune'
 export default function RescheduleBookingModal({ booking, onClose, onSuccess }) {
   const { id: currentUserId, role } = useAuth();
   const { showToast } = useToast();
-  const canAssignEngineer = role !== 'SALES';
+  const bookingStatus = booking?.status || booking?.currentBookingStatus;
+  const hasEngineerAlready = Boolean(
+    booking?.engineerEmployeeNumber || bookingStatus === 'CONFIRMED' || bookingStatus === 'CONFLICT'
+  );
+  const canAssignEngineer = role !== 'SALES' && hasEngineerAlready;
 
   const [date, setDate] = useState(booking?.date || '');
   const [slot, setSlot] = useState(booking?.slot || '');

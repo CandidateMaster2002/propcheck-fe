@@ -482,9 +482,9 @@ export default function LeadsTable({ leads, users = [], loading, emptyMessage, o
                         if (isUnbooked) {
                           items.push({ value: 'BOOK', icon: '📅', label: 'Book Inspection' });
                         }
-                        const dateActionLabel = role !== 'SALES' ? 'Change Date / Engineer' : 'Change Date';
+                        const hasAssignedEngineer = status === 'CONFIRMED' || status === 'CONFLICT';
                         if (status === 'POSTPONED') {
-                          items.push({ value: 'RESCHEDULE', icon: '🗓️', label: dateActionLabel });
+                          items.push({ value: 'RESCHEDULE', icon: '🗓️', label: 'Change Date' });
                         }
                         if (status === 'PENDING_APPROVAL') {
                           items.push({ value: 'RESCHEDULE', icon: '🗓️', label: 'Change Date' });
@@ -492,15 +492,15 @@ export default function LeadsTable({ leads, users = [], loading, emptyMessage, o
                           items.push({ value: 'CANCEL', icon: '❌', label: 'Cancel Booking', danger: true });
                         }
                         if (status === 'PENDING_ENGINEER_ASSIGNMENT') {
-                          items.push({ value: 'RESCHEDULE', icon: '🗓️', label: dateActionLabel });
+                          items.push({ value: 'RESCHEDULE', icon: '🗓️', label: 'Change Date' });
                           if (role !== 'SALES') {
                             items.push({ value: 'ASSIGN_ENGINEER', icon: '👷', label: 'Allot Engineer' });
                             items.push({ value: 'POSTPONE', icon: '⏸️', label: 'Put On Hold', dividerBefore: true });
                             items.push({ value: 'CANCEL', icon: '❌', label: 'Cancel Booking', danger: true });
                           }
                         }
-                        if (status === 'CONFIRMED' || status === 'CONFLICT') {
-                          items.push({ value: 'RESCHEDULE', icon: '🗓️', label: dateActionLabel });
+                        if (hasAssignedEngineer) {
+                          items.push({ value: 'RESCHEDULE', icon: '🗓️', label: role !== 'SALES' ? 'Change Date / Engineer' : 'Change Date' });
                           if (role !== 'SALES') {
                             items.push({ value: 'MARK_DONE', icon: '✅', label: 'Mark Inspection Done' });
                             items.push({ value: 'POSTPONE', icon: '⏸️', label: 'Put On Hold', dividerBefore: true });
