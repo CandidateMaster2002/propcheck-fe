@@ -415,10 +415,17 @@ export default function AdminDashboard() {
     }
 
     if (action === 'RESCHEDULE') {
+      const slotTimeStr = lead.inspectionDateAndTime
+        ? new Date(lead.inspectionDateAndTime).toLocaleTimeString('en-US', { hour12: false })
+        : '';
+      const assumedSlot = slotTimeStr && parseInt(slotTimeStr.split(':')[0], 10) >= 13 ? 'EVENING' : 'MORNING';
       setRescheduleTarget({
         ...lead,
         id: bookingId,
         bookingType: lead.inspectionType || 'INSPECTION',
+        date: lead.date || (lead.inspectionDateAndTime ? lead.inspectionDateAndTime.split('T')[0] : ''),
+        slot: lead.slot || (lead.inspectionDateAndTime ? assumedSlot : ''),
+        slotTime: lead.slotTime || (slotTimeStr ? slotTimeStr.slice(0, 5) : ''),
       });
       return;
     }
