@@ -10,9 +10,11 @@ const STANDARD_CITIES = ['Bangalore', 'Hyderabad', 'Delhi NCR', 'Mumbai', 'Pune'
 export default function RescheduleBookingModal({ booking, onClose, onSuccess }) {
   const { id: currentUserId, role } = useAuth();
   const { showToast } = useToast();
+  const initialEmpNo = booking?.engineerEmployeeNumber || booking?.currentAssignedEngineer || '';
+  const initialEmpName = booking?.engineerName || booking?.inspectionDoneBy || '';
   const bookingStatus = booking?.status || booking?.currentBookingStatus;
   const hasEngineerAlready = Boolean(
-    booking?.engineerEmployeeNumber || bookingStatus === 'CONFIRMED' || bookingStatus === 'CONFLICT'
+    initialEmpNo || bookingStatus === 'CONFIRMED' || bookingStatus === 'CONFLICT'
   );
   const canAssignEngineer = role !== 'SALES' && hasEngineerAlready;
 
@@ -26,7 +28,7 @@ export default function RescheduleBookingModal({ booking, onClose, onSuccess }) 
 
   const [engineers, setEngineers] = useState([]);
   const [loadingEngineers, setLoadingEngineers] = useState(false);
-  const [selectedEmpNo, setSelectedEmpNo] = useState(booking?.engineerEmployeeNumber || '');
+  const [selectedEmpNo, setSelectedEmpNo] = useState(initialEmpNo);
   const [autoUnselectedMsg, setAutoUnselectedMsg] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
@@ -37,7 +39,7 @@ export default function RescheduleBookingModal({ booking, onClose, onSuccess }) 
     setDate(booking?.date || '');
     setSlot(booking?.slot || '');
     setSlotTime(booking?.slotTime || '');
-    setSelectedEmpNo(booking?.engineerEmployeeNumber || '');
+    setSelectedEmpNo(booking?.engineerEmployeeNumber || booking?.currentAssignedEngineer || '');
     setAutoUnselectedMsg('');
   }, [booking?.id]);
 
@@ -94,12 +96,12 @@ export default function RescheduleBookingModal({ booking, onClose, onSuccess }) 
         const isSameDateSlot = date === booking?.date && slot === booking?.slot;
         if (
           isSameDateSlot &&
-          booking?.engineerEmployeeNumber &&
-          !list.some((e) => e.employeeNumber === booking.engineerEmployeeNumber)
+          initialEmpNo &&
+          !list.some((e) => e.employeeNumber === initialEmpNo)
         ) {
           list.unshift({
-            employeeNumber: booking.engineerEmployeeNumber,
-            name: booking.engineerName || `Engineer #${booking.engineerEmployeeNumber}`,
+            employeeNumber: initialEmpNo,
+            name: initialEmpName || `Engineer #${initialEmpNo}`,
             jobTitle: 'Current Assigned',
             mappedCity: booking.city,
           });
@@ -110,7 +112,8 @@ export default function RescheduleBookingModal({ booking, onClose, onSuccess }) 
         // Auto-unselect if previously selected engineer is unavailable on this date/slot
         setSelectedEmpNo((prev) => {
           if (prev && !list.some((e) => e.employeeNumber === prev)) {
-            setAutoUnselectedMsg('Previous engineer is not available on this date/slot and was unselected.');
+            const prevName = prev === initialEmpNo && initialEmpName ? initialEmpName : `Engineer #${prev}`;
+            setAutoUnselectedMsg(`Since ${prevName} is not available on ${date} (${slot}), they were unselected. Select another engineer or save without one.`);
             return '';
           }
           setAutoUnselectedMsg('');
@@ -120,24 +123,31 @@ export default function RescheduleBookingModal({ booking, onClose, onSuccess }) 
         if (!active) return;
         console.error('Failed to fetch available engineers:', err);
         setEngineers([]);
-      } finally {
-        if (active) setLoadingEngineers(false);
-      }
+    } finally {
+      if (active) setLoadingEngineers(false);
+    }
     };
 
     fetchEngineers();
     return () => { active = false; };
-  }, [canAssignEngineer, booking?.city, booking?.date, booking?.slot, booking?.engineerEmployeeNumber, booking?.engineerName, date, slot]);
+  }, [canAssignEngineer, booking?.city, booking?.date, booking?.slot, initialEmpNo, initialEmpName, date, slot]);
+
+  const dateOrSlotChanged =
+    date !== (booking?.date || '') ||
+    slot !== (booking?.slot || '') ||
+    slotTime !== (booking?.slotTime || '');
+  const engineerChanged = canAssignEngineer && selectedEmpNo !== initialEmpNo;
+  const nothingChanged = !dateOrSlotChanged && !engineerChanged;
 
   const handleSubmit = async () => {
     if (!date || !slot || !slotTime) return;
+    if (nothingChanged) {
+      showToast('No changes made.', 'info');
+      onClose();
+      return;
+    }
     setSubmitting(true);
     try {
-      const dateOrSlotChanged =
-        date !== (booking.date || '') ||
-        slot !== (booking.slot || '') ||
-        slotTime !== (booking.slotTime || '');
-
       if (dateOrSlotChanged) {
         await client.put(`/bookings/${booking.id}/reschedule`, {
           date,
@@ -147,7 +157,7 @@ export default function RescheduleBookingModal({ booking, onClose, onSuccess }) 
         });
       }
 
-      if (canAssignEngineer && selectedEmpNo && (dateOrSlotChanged || selectedEmpNo !== booking.engineerEmployeeNumber)) {
+      if (canAssignEngineer && selectedEmpNo && (dateOrSlotChanged || engineerChanged)) {
         await client.put(`/bookings/${booking.id}/assign-engineer`, {
           engineerEmployeeNumber: selectedEmpNo,
           cityHeadUserId: currentUserId,
@@ -155,8 +165,10 @@ export default function RescheduleBookingModal({ booking, onClose, onSuccess }) 
       }
 
       showToast(
-        dateOrSlotChanged && selectedEmpNo
+        dateOrSlotChanged && selectedEmpNo && engineerChanged
           ? 'Date & engineer updated ✅'
+          : dateOrSlotChanged && selectedEmpNo
+          ? 'Date updated (engineer kept) ✅'
           : dateOrSlotChanged
           ? 'Booking date updated ✅'
           : 'Engineer updated ✅',
