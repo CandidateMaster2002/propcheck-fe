@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import CreateBookingModal from '../components/bookings/CreateBookingModal';
 import AssignEngineerModal from '../components/bookings/AssignEngineerModal';
+import AssignValidatorModal from '../components/bookings/AssignValidatorModal';
 import RescheduleBookingModal from '../components/bookings/RescheduleBookingModal';
 
 const formatDate = (isoString) => {
@@ -93,6 +94,7 @@ export default function LeadDetail() {
   const [savingRemark, setSavingRemark] = useState(false);
   const [sendingReport, setSendingReport] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [assignValidatorTarget, setAssignValidatorTarget] = useState(null);
   const [bookingLeadTarget, setBookingLeadTarget] = useState(null);
   const [assignEngineerTarget, setAssignEngineerTarget] = useState(null);
   const [rescheduleTarget, setRescheduleTarget] = useState(null);
@@ -128,10 +130,29 @@ export default function LeadDetail() {
     }
 
     if (action === 'RESCHEDULE') {
+      const rawDt = lead.inspectionDateAndTime || '';
+      const datePart = lead.date || (rawDt ? rawDt.split(/[T ]/)[0] : '');
+      const timeMatch = rawDt.match(/\b(\d{2}:\d{2})/);
+      const timePart = lead.slotTime || (timeMatch ? timeMatch[1] : '');
+      const assumedSlot = timePart && parseInt(timePart.split(':')[0], 10) >= 13 ? 'EVENING' : 'MORNING';
       setRescheduleTarget({
         ...lead,
         id: bookingId,
-        bookingType: lead.inspectionType || 'INSPECTION',
+        bookingType: lead.bookingType || lead.currentBookingType || lead.inspectionType || 'INSPECTION',
+        date: datePart,
+        slot: lead.slot || (timePart ? assumedSlot : ''),
+        slotTime: timePart,
+        engineerEmployeeNumber: lead.engineerEmployeeNumber || lead.currentAssignedEngineer || '',
+        engineerName: lead.engineerName || lead.inspectionDoneBy || '',
+      });
+      return;
+    }
+
+    if (action === 'ASSIGN_VALIDATOR') {
+      setAssignValidatorTarget({
+        ...lead,
+        id: bookingId,
+        engineerEmployeeNumber: lead.engineerEmployeeNumber || lead.currentAssignedEngineer || '',
       });
       return;
     }
@@ -296,7 +317,7 @@ export default function LeadDetail() {
                   )}
                   {(bookingStatus === 'POSTPONED' || bookingStatus === 'PENDING_APPROVAL' || bookingStatus === 'PENDING_ENGINEER_ASSIGNMENT' || bookingStatus === 'CONFIRMED' || bookingStatus === 'CONFLICT') && (
                     <button type="button" className="btn btn-secondary" disabled={actionLoading} onClick={() => handleAction('RESCHEDULE')}>
-                      🗓️ Change Date
+                      🗓️ {(bookingStatus === 'CONFIRMED' || bookingStatus === 'CONFLICT') && role !== 'SALES' ? 'Change Date / Engineer' : 'Change Date'}
                     </button>
                   )}
                   {bookingStatus === 'PENDING_ENGINEER_ASSIGNMENT' && role !== 'SALES' && (
@@ -309,20 +330,30 @@ export default function LeadDetail() {
                       ✅ Mark Inspection Done
                     </button>
                   )}
-                  {bookingStatus === 'INSPECTION_DONE' && role !== 'SALES' && (
-                    <button type="button" className="btn btn-primary" disabled={actionLoading} onClick={() => handleAction('MARK_VALIDATION_DONE')} style={{ backgroundColor: '#059669', borderColor: '#059669' }}>
-                      ✓ Mark Validation Done
+                  {bookingStatus === 'INSPECTION_DONE' && ['CITY_HEAD', 'SUPER_ADMIN'].includes(role) && (
+                    <button type="button" className="btn btn-primary" disabled={actionLoading} onClick={() => handleAction('ASSIGN_VALIDATOR')}>
+                      🛡️ Allot Validator
                     </button>
                   )}
-                  {(bookingStatus === 'INSPECTION_DONE' || bookingStatus === 'VALIDATION_DONE') && role !== 'SALES' && (
+                  {bookingStatus === 'INSPECTION_DONE' && ['Inspection+Re-Inspection', 'Inspection+Re-Inspection+Interior'].includes(lead.inspectionType) && lead.paymentStatus !== 'Refunded' && (
+                    <button type="button" className="btn btn-secondary" disabled={actionLoading} onClick={() => handleAction('BOOK_RECHECK')}>
+                      🔁 Book Recheck
+                    </button>
+                  )}
+                  {bookingStatus === 'VALIDATION_DONE' && role !== 'SALES' && (
                     <button type="button" className="btn btn-primary" disabled={actionLoading || sendingReport} onClick={() => handleAction('REPORT_SENT')}>
                       ✉️ Send Report
                     </button>
                   )}
                   {(bookingStatus === 'PENDING_APPROVAL' || ((bookingStatus === 'PENDING_ENGINEER_ASSIGNMENT' || bookingStatus === 'CONFIRMED' || bookingStatus === 'CONFLICT') && role !== 'SALES')) && (
-                    <button type="button" className="btn btn-secondary" disabled={actionLoading} onClick={() => handleAction('CANCEL')} style={{ border: '1px solid #fecaca', color: '#b91c1c' }}>
-                      ❌ Cancel
-                    </button>
+                    <>
+                      <button type="button" className="btn btn-secondary" disabled={actionLoading} onClick={() => handleAction('POSTPONE')}>
+                        ⏸️ Put On Hold
+                      </button>
+                      <button type="button" className="btn btn-secondary" disabled={actionLoading} onClick={() => handleAction('CANCEL')} style={{ border: '1px solid #fecaca', color: '#b91c1c' }}>
+                        ❌ Cancel Booking
+                      </button>
+                    </>
                   )}
                 </div>
               )}
@@ -501,6 +532,14 @@ export default function LeadDetail() {
         <AssignEngineerModal
           booking={assignEngineerTarget}
           onClose={() => setAssignEngineerTarget(null)}
+          onSuccess={fetchLead}
+        />
+      )}
+
+      {assignValidatorTarget && (
+        <AssignValidatorModal
+          booking={assignValidatorTarget}
+          onClose={() => setAssignValidatorTarget(null)}
           onSuccess={fetchLead}
         />
       )}
