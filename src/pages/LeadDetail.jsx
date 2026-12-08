@@ -153,7 +153,12 @@ export default function LeadDetail() {
 
     setActionLoading(true);
     try {
-      if (action === 'CANCEL') {
+      if (action === 'POSTPONE') {
+        const remark = window.prompt('Enter reason to put this booking On Hold (optional):', 'Put on hold via portal');
+        if (remark === null) return;
+        await client.put(`/bookings/for-lead/${lead.id}/postpone?remark=${encodeURIComponent(remark.trim() || 'Put on hold via portal')}`);
+        showToast('Booking put On Hold.', 'info');
+      } else if (action === 'CANCEL') {
         if (!window.confirm('Are you sure you want to cancel this booking?')) return;
         await client.put(`/bookings/for-lead/${lead.id}/cancel`);
         showToast('Booking cancelled.', 'success');

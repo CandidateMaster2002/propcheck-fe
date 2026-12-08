@@ -169,7 +169,11 @@ export default function CityHeadDashboard() {
 
     // Direct API actions for simple state changes
     try {
-      if (action === 'CANCEL') {
+      if (action === 'POSTPONE') {
+        const remark = window.prompt('Enter reason to put this booking On Hold (optional):', 'Put on hold via portal');
+        if (remark === null) return;
+        await client.put(`/bookings/for-lead/${lead.id}/postpone?remark=${encodeURIComponent(remark.trim() || 'Put on hold via portal')}`);
+      } else if (action === 'CANCEL') {
         await client.put(`/bookings/for-lead/${lead.id}/cancel`);
       } else if (action === 'MARK_DONE') {
         await client.put(`/bookings/for-lead/${lead.id}/mark-done`);
