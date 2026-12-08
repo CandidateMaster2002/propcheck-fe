@@ -91,22 +91,28 @@ export default function AssignEngineerModal({ booking, onClose, onSuccess }) {
               {isConflict && ' Please contact the customer to reschedule.'}
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '300px', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem', maxHeight: '320px', overflowY: 'auto' }}>
               {engineers.map(eng => (
                 <div
                   key={eng.employeeNumber}
                   onClick={() => setSelectedEngineer(eng)}
                   style={{
-                    padding: '0.875rem 1rem',
+                    padding: '0.55rem 0.85rem',
                     border: `2px solid ${selectedEngineer?.employeeNumber === eng.employeeNumber ? 'var(--primary-color)' : 'var(--border-color)'}`,
                     borderRadius: '0.5rem',
                     cursor: 'pointer',
                     backgroundColor: selectedEngineer?.employeeNumber === eng.employeeNumber ? '#eef2ff' : 'white',
                     transition: 'all 0.15s',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '0.75rem',
                   }}
                 >
-                  <div style={{ fontWeight: 600 }}>{eng.name}</div>
-                  <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.9rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {eng.name}
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', flexShrink: 0 }}>
                     {eng.jobTitle} · {eng.mappedCity || eng.kekaCity}
                   </div>
                 </div>
