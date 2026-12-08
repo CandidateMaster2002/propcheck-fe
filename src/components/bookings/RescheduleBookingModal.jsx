@@ -149,8 +149,8 @@ export default function RescheduleBookingModal({ booking, onClose, onSuccess }) 
 
       if (canAssignEngineer && selectedEmpNo && (dateOrSlotChanged || selectedEmpNo !== booking.engineerEmployeeNumber)) {
         await client.put(`/bookings/${booking.id}/assign-engineer`, {
-          employeeNumber: selectedEmpNo,
-          assignedByUserId: currentUserId,
+          engineerEmployeeNumber: selectedEmpNo,
+          cityHeadUserId: currentUserId,
         });
       }
 
