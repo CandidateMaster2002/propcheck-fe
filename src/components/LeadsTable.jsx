@@ -257,6 +257,7 @@ export default function LeadsTable({ leads, users = [], loading, emptyMessage, o
         else if (status === 'CONFIRMED') { bg = '#dcfce7'; color = '#166534'; text = 'Confirmed'; }
         else if (status === 'CONFLICT') { bg = '#fee2e2'; color = '#991b1b'; text = 'Schedule Conflict'; }
         else if (status === 'INSPECTION_DONE') { bg = '#dbeafe'; color = '#1e40af'; text = 'Inspection Done'; }
+        else if (status === 'VALIDATOR_ALLOTTED') { bg = '#e0e7ff'; color = '#3730a3'; text = 'Validator Allotted'; }
         else if (status === 'VALIDATION_DONE') { bg = '#ccfbf1'; color = '#0f766e'; text = 'Validation Done'; }
         else if (status === 'REPORT_SENT') { bg = '#f3e8ff'; color = '#6b21a8'; text = 'Report Sent'; }
         else if (status === 'POSTPONED') { bg = '#fef3c7'; color = '#b45309'; text = 'On Hold'; }
@@ -507,9 +508,9 @@ export default function LeadsTable({ leads, users = [], loading, emptyMessage, o
                             items.push({ value: 'CANCEL', icon: '❌', label: 'Cancel Booking', danger: true });
                           }
                         }
-                        if (status === 'INSPECTION_DONE') {
+                        if (status === 'INSPECTION_DONE' || status === 'VALIDATOR_ALLOTTED') {
                           if (['CITY_HEAD', 'SUPER_ADMIN'].includes(role)) {
-                            items.push({ value: 'ASSIGN_VALIDATOR', icon: '🛡️', label: 'Allot Validator' });
+                            items.push({ value: 'ASSIGN_VALIDATOR', icon: '🛡️', label: status === 'VALIDATOR_ALLOTTED' ? 'Change Validator' : 'Allot Validator' });
                           }
                           if (['Inspection+Re-Inspection', 'Inspection+Re-Inspection+Interior'].includes(lead.inspectionType)) {
                             items.push({ value: 'BOOK_RECHECK', icon: '🔁', label: 'Book Recheck' });

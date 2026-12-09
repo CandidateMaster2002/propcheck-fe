@@ -330,12 +330,12 @@ export default function LeadDetail() {
                       ✅ Mark Inspection Done
                     </button>
                   )}
-                  {bookingStatus === 'INSPECTION_DONE' && ['CITY_HEAD', 'SUPER_ADMIN'].includes(role) && (
+                  {(bookingStatus === 'INSPECTION_DONE' || bookingStatus === 'VALIDATOR_ALLOTTED') && ['CITY_HEAD', 'SUPER_ADMIN'].includes(role) && (
                     <button type="button" className="btn btn-primary" disabled={actionLoading} onClick={() => handleAction('ASSIGN_VALIDATOR')}>
-                      🛡️ Allot Validator
+                      🛡️ {bookingStatus === 'VALIDATOR_ALLOTTED' || lead.validatorName ? 'Change Validator' : 'Allot Validator'}
                     </button>
                   )}
-                  {bookingStatus === 'INSPECTION_DONE' && ['Inspection+Re-Inspection', 'Inspection+Re-Inspection+Interior'].includes(lead.inspectionType) && lead.paymentStatus !== 'Refunded' && (
+                  {(bookingStatus === 'INSPECTION_DONE' || bookingStatus === 'VALIDATOR_ALLOTTED') && ['Inspection+Re-Inspection', 'Inspection+Re-Inspection+Interior'].includes(lead.inspectionType) && lead.paymentStatus !== 'Refunded' && (
                     <button type="button" className="btn btn-secondary" disabled={actionLoading} onClick={() => handleAction('BOOK_RECHECK')}>
                       🔁 Book Recheck
                     </button>
@@ -412,7 +412,7 @@ export default function LeadDetail() {
         </div>
 
         {/* 2.5 Inspection Report & Validation Section */}
-        {['INSPECTION_DONE', 'VALIDATION_DONE', 'REPORT_SENT'].includes(lead.currentBookingStatus) && (
+        {['INSPECTION_DONE', 'VALIDATOR_ALLOTTED', 'VALIDATION_DONE', 'REPORT_SENT'].includes(lead.currentBookingStatus) && (
           <div className="card" style={{ borderLeft: '4px solid #10b981', backgroundColor: '#f0fdf4' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
               <div>
@@ -420,7 +420,15 @@ export default function LeadDetail() {
                   Inspection Report & Quality Audit
                 </h2>
                 <p style={{ margin: '0.25rem 0 0', fontSize: '0.875rem', color: '#047857' }}>
-                  Status: <strong>{lead.currentBookingStatus === 'REPORT_SENT' ? 'Report Sent (Customer Notified)' : lead.currentBookingStatus === 'VALIDATION_DONE' ? 'Validation Done (Ready to Send)' : 'Inspection Done (Pending QC Validation)'}</strong>
+                  Status: <strong>
+                    {lead.currentBookingStatus === 'REPORT_SENT'
+                      ? 'Report Sent (Customer Notified)'
+                      : lead.currentBookingStatus === 'VALIDATION_DONE'
+                      ? 'Validation Done (Ready to Send)'
+                      : lead.currentBookingStatus === 'VALIDATOR_ALLOTTED'
+                      ? `Validator Allotted${lead.validatorName ? ` (${lead.validatorName})` : ''} — Pending Validation`
+                      : 'Inspection Done (Pending Validator Allotment)'}
+                  </strong>
                 </p>
               </div>
               <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>

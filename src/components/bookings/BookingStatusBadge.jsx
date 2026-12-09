@@ -9,6 +9,8 @@ export const STATUS_CONFIG = {
   CANCELLED: { label: 'Cancelled', bg: '#f3f4f6', color: '#374151', border: '#e5e7eb' },
   COMPLETED: { label: 'Completed', bg: '#d1fae5', color: '#065f46', border: '#6ee7b7' },
   INSPECTION_DONE: { label: 'Inspection Done', bg: '#d1fae5', color: '#065f46', border: '#6ee7b7' },
+  VALIDATOR_ALLOTTED: { label: 'Validator Allotted', bg: '#e0e7ff', color: '#3730a3', border: '#c7d2fe' },
+  VALIDATION_DONE: { label: 'Validation Done', bg: '#ccfbf1', color: '#0f766e', border: '#99f6e4' },
   APPROVED: { label: '✓ Approved', bg: '#dbeafe', color: '#1e40af', border: '#93c5fd' },
   REJECTED: { label: '✕ Rejected', bg: '#fee2e2', color: '#991b1b', border: '#fca5a5' },
 };

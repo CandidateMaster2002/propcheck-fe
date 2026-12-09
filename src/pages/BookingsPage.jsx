@@ -273,13 +273,13 @@ export default function BookingsPage() {
                               </button>
                             </>
                           )}
-                          {b.status === 'INSPECTION_DONE' && ['CITY_HEAD', 'SUPER_ADMIN'].includes(role) && (
+                          {['INSPECTION_DONE', 'VALIDATOR_ALLOTTED'].includes(b.status) && ['CITY_HEAD', 'SUPER_ADMIN'].includes(role) && (
                             <button
                               className="btn"
                               style={{ padding: '0.3rem 0.75rem', fontSize: '0.75rem', backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', fontWeight: 600 }}
                               onClick={() => setAssignValidatorTarget(b)}
                             >
-                              🛡️ {b.validatorName ? 'Change Validator' : 'Allot Validator'}
+                              🛡️ {b.status === 'VALIDATOR_ALLOTTED' || b.validatorName ? 'Change Validator' : 'Allot Validator'}
                             </button>
                           )}
                           {['VALIDATION_DONE', 'REPORT_SENT', 'APPROVED'].includes(b.status) && (
