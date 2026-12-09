@@ -271,8 +271,53 @@ export default function AdminDashboard() {
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [validatorOnly, setValidatorOnly] = useState(false);
   const [activeTab, setActiveTab] = useState('operations');
+  const [navMenuOpen, setNavMenuOpen] = useState(false);
+  const navMenuRef = useRef(null);
+  const [mobileCreds, setMobileCreds] = useState([]);
+  const [mobileCredsLoading, setMobileCredsLoading] = useState(false);
+  const [mobileCredsError, setMobileCredsError] = useState('');
+  const [mobileCredsSearch, setMobileCredsSearch] = useState('');
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!navMenuOpen) return;
+    const handleOutside = (e) => {
+      if (navMenuRef.current && !navMenuRef.current.contains(e.target)) setNavMenuOpen(false);
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setNavMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [navMenuOpen]);
+
+  const fetchMobileCredentials = useCallback(async () => {
+    setMobileCredsLoading(true);
+    setMobileCredsError('');
+    try {
+      const res = await client.get('/admin/mobile-credentials');
+      if (res.data?.status && Array.isArray(res.data?.data)) {
+        setMobileCreds(res.data.data);
+      } else {
+        setMobileCredsError(res.data?.message || 'Unable to load mobile credentials.');
+      }
+    } catch (err) {
+      setMobileCredsError(err.response?.data?.message || 'Failed to load mobile credentials.');
+    } finally {
+      setMobileCredsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'mobile-credentials' && mobileCreds.length === 0) {
+      fetchMobileCredentials();
+    }
+  }, [activeTab, mobileCreds.length, fetchMobileCredentials]);
 
   useEffect(() => {
     if (!profileMenuOpen) return;
@@ -585,29 +630,86 @@ export default function AdminDashboard() {
           </button>
         </header>
 
-        {/* Clean Tab & Navigation Bar */}
-        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        {/* Hamburger Navigation Menu */}
+        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', alignItems: 'center', position: 'relative' }} ref={navMenuRef}>
           <button
             type="button"
-            onClick={() => setActiveTab('operations')}
-            className={`btn ${activeTab === 'operations' ? 'btn-primary' : 'btn-secondary'}`}
-          >
-            📋 Customers ({displayedLeads.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('team')}
-            className={`btn ${activeTab === 'team' ? 'btn-primary' : 'btn-secondary'}`}
-          >
-            👥 Our Team ({teamUsers.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/schedule')}
+            onClick={() => setNavMenuOpen((v) => !v)}
             className="btn btn-secondary"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              fontWeight: 600,
+              padding: '0.5rem 0.9rem',
+            }}
+            aria-expanded={navMenuOpen}
           >
-            🗓️ Engineers Schedule
+            <span style={{ fontSize: '1.1rem', lineHeight: 1 }}>☰</span>
+            <span>
+              {activeTab === 'operations'
+                ? `Customers (${displayedLeads.length})`
+                : activeTab === 'team'
+                ? `Our Team (${teamUsers.length})`
+                : `Mobile Credentials (${mobileCreds.length})`}
+            </span>
           </button>
+
+          {navMenuOpen && (
+            <div
+              style={{
+                position: 'absolute',
+                top: 'calc(100% + 6px)',
+                left: 0,
+                minWidth: '240px',
+                background: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: '0.75rem',
+                boxShadow: '0 12px 28px rgba(15, 23, 42, 0.14)',
+                padding: '0.4rem',
+                zIndex: 40,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.2rem',
+              }}
+            >
+              {[
+                { key: 'operations', label: `📋 Customers (${displayedLeads.length})` },
+                { key: 'team', label: `👥 Our Team (${teamUsers.length})` },
+                { key: 'schedule', label: '🗓️ Engineers Schedule', route: '/schedule' },
+                { key: 'mobile-credentials', label: '📱 Mobile Login Credentials' },
+              ].map((item) => {
+                const isActive = activeTab === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => {
+                      setNavMenuOpen(false);
+                      if (item.route) {
+                        navigate(item.route);
+                      } else {
+                        setActiveTab(item.key);
+                      }
+                    }}
+                    style={{
+                      textAlign: 'left',
+                      padding: '0.6rem 0.85rem',
+                      borderRadius: '0.5rem',
+                      border: 'none',
+                      background: isActive ? '#eef2ff' : 'transparent',
+                      color: isActive ? '#4338ca' : '#1e293b',
+                      fontWeight: isActive ? 600 : 500,
+                      fontSize: '0.875rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {activeTab === 'operations' && (
@@ -1046,6 +1148,97 @@ export default function AdminDashboard() {
           </div>
         </div>
           </>
+        )}
+
+        {activeTab === 'mobile-credentials' && (
+          <div className="card" style={{ padding: '1.25rem', borderRadius: '0.85rem', border: '1px solid #e2e8f0' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: '1.15rem' }}>📱 Mobile App Login Credentials</h2>
+                <p style={{ margin: '0.25rem 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                  All active & disabled inspectors/validators who can log into the PropCheck mobile app.
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <input
+                  type="text"
+                  className="search-input"
+                  placeholder="Search name, phone, email, city…"
+                  value={mobileCredsSearch}
+                  onChange={(e) => setMobileCredsSearch(e.target.value)}
+                  style={{ minWidth: '240px' }}
+                />
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={fetchMobileCredentials}
+                  disabled={mobileCredsLoading}
+                >
+                  {mobileCredsLoading ? 'Refreshing…' : '🔄 Refresh'}
+                </button>
+              </div>
+            </div>
+
+            {mobileCredsError && (
+              <div className="alert alert-error" style={{ marginBottom: '1rem' }}>{mobileCredsError}</div>
+            )}
+
+            {mobileCredsLoading ? (
+              <p style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>Loading mobile credentials…</p>
+            ) : (
+              <div className="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Mobile No</th>
+                      <th>Password</th>
+                      <th>Email</th>
+                      <th>City</th>
+                      <th>Role</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {mobileCreds
+                      .filter((m) => {
+                        const q = mobileCredsSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          (m.name || '').toLowerCase().includes(q) ||
+                          (m.phone || '').toLowerCase().includes(q) ||
+                          (m.email || '').toLowerCase().includes(q) ||
+                          (m.city || '').toLowerCase().includes(q) ||
+                          (m.role || '').toLowerCase().includes(q)
+                        );
+                      })
+                      .map((m) => (
+                        <tr key={m.id}>
+                          <td style={{ fontWeight: 600 }}>{m.name}</td>
+                          <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{m.phone || '—'}</td>
+                          <td style={{ fontFamily: 'monospace' }}>{m.password || '123456'}</td>
+                          <td>{m.email || '—'}</td>
+                          <td>{m.city || '—'}</td>
+                          <td>{m.role || 'Inspector'}</td>
+                          <td>
+                            <span style={{
+                              padding: '2px 8px',
+                              borderRadius: '999px',
+                              fontSize: '0.75rem',
+                              fontWeight: 600,
+                              backgroundColor: m.status === 'Enable' ? '#dcfce7' : '#fee2e2',
+                              color: m.status === 'Enable' ? '#166534' : '#991b1b',
+                            }}>
+                              {m.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         )}
 
         {bookingLeadTarget && (
