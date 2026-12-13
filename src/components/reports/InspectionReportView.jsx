@@ -293,8 +293,9 @@ export default function InspectionReportView({
       const res = await client.get(`/bookings/${targetId}/official-report`);
       const html = res.data?.data?.reportHtml;
       if (html) {
-        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-        win.location.href = URL.createObjectURL(blob);
+        win.document.open();
+        win.document.write(html);
+        win.document.close();
       } else {
         win.close();
         setOfficialError(res.data?.message || 'Official report HTML not available.');
