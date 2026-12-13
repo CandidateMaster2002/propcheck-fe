@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import client from '../../api/client';
 
 /**
  * 270° Speedometer Gauge — matches the B2C Portal (/inspections/[id]) component
@@ -139,6 +140,45 @@ function FieldRow({ label, value }) {
   );
 }
 
+const CATEGORY_MAP = {
+  'Floor Tiles': 'Flooring', 'Floor (Tiles)': 'Flooring', 'Flooring (Tiles)': 'Flooring',
+  'Wooden Flooring': 'Flooring', 'Stone Flooring': 'Flooring', 'Marble Flooring': 'Flooring',
+  'Vitrified Tiles': 'Flooring', 'Ceramic Tiles': 'Flooring', 'Granite Flooring': 'Flooring', 'Flooring': 'Flooring',
+  'Wall Finish': 'Wall Finish', 'Wall Paint': 'Wall Finish', 'Putty': 'Wall Finish', 'Paint': 'Wall Finish',
+  'Ceiling Finish': 'Ceiling Finish', 'Ceiling': 'Ceiling Finish', 'False Ceiling': 'Ceiling Finish', 'POP': 'Ceiling Finish',
+  'Doors': 'Doors', 'Door': 'Doors', 'Main Door': 'Doors', 'Internal Door': 'Doors', 'Balcony Door': 'Doors',
+  'Windows': 'Windows', 'Window': 'Windows', 'Aluminium Window': 'Windows', 'UPVC Window': 'Windows',
+  'Electrical': 'Electrical', 'Electrical Work': 'Electrical', 'Switch Board': 'Electrical', 'Switchboard': 'Electrical',
+  'Plumbing': 'Plumbing', 'Plumbing Work': 'Plumbing', 'CP Fitting': 'Plumbing', 'CP Fittings': 'Plumbing',
+  'Sanitary': 'Sanitary Ware', 'Sanitary Ware': 'Sanitary Ware', 'Sanitaryware': 'Sanitary Ware',
+  'Wall Tiles': 'Wall Tiles', 'Dado Tiles': 'Wall Tiles',
+  'Modular Kitchen': 'Modular Kitchen', 'Kitchen': 'Modular Kitchen',
+  'Counter Top': 'Counter Top', 'Countertop': 'Counter Top',
+  'Handrails': 'Handrails', 'Handrail': 'Handrails', 'Railing': 'Handrails', 'Railings': 'Handrails',
+};
+
+function mapCategory(raw) {
+  if (!raw) return 'Other';
+  if (CATEGORY_MAP[raw]) return CATEGORY_MAP[raw];
+  const lower = String(raw).toLowerCase();
+  for (const [k, v] of Object.entries(CATEGORY_MAP)) {
+    if (k.toLowerCase() === lower) return v;
+  }
+  if (lower.includes('floor') || (lower.includes('tile') && !lower.includes('wall'))) return 'Flooring';
+  return raw;
+}
+
+function getItemPhotos(q) {
+  return q?.pictures || q?.images || q?.defectImages || q?.issueImages || [];
+}
+
+function getSeverityStripColor(issueType) {
+  const t = String(issueType || 'MINOR').toUpperCase();
+  if (t === 'MAJOR') return '#0655a2';
+  if (t === 'COSMETIC') return '#dce8f4';
+  return '#6b9ed1';
+}
+
 export default function InspectionReportView({
   booking,
   b2cProperty = null,
@@ -149,11 +189,30 @@ export default function InspectionReportView({
 }) {
   const [expandedSpaces, setExpandedSpaces] = useState(() => new Set([0]));
   const [reportedIssueModal, setReportedIssueModal] = useState(null);
+  const [lightboxImg, setLightboxImg] = useState(null);
+  const [officialLoading, setOfficialLoading] = useState(false);
+  const [officialError, setOfficialError] = useState('');
+
+  // Category-wise web report filters
+  const [spaceFilter, setSpaceFilter] = useState('ALL');
+  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [severityFilter, setSeverityFilter] = useState('ALL');
+  const [issuesOnly, setIssuesOnly] = useState(false);
+  const [photosOnly, setPhotosOnly] = useState(false);
+  const [searchText, setSearchText] = useState('');
+
   const [remarks, setRemarks] = useState('');
   const [validating, setValidating] = useState(false);
 
   const property = useMemo(() => {
     const p = b2cProperty || {};
+    const detailList = Array.isArray(p.inspectionData?.inspectionDetail)
+      ? p.inspectionData.inspectionDetail
+      : Array.isArray(p.inspectionDetail)
+      ? p.inspectionDetail
+      : Array.isArray(booking?.inspectionDetail)
+      ? booking.inspectionDetail
+      : [];
     return {
       _id: p._id || booking?.b2cPropertyId || null,
       propertyName: p.propertyName || booking?.projectName || 'N/A',
@@ -161,7 +220,7 @@ export default function InspectionReportView({
       address: p.address || booking?.address || '',
       city: p.city || booking?.city || '',
       unitNo: p.unitNo || booking?.flatNo || booking?.unitNo || '',
-      bedrooms: p.bedrooms || booking?.bhkType || '',
+      bedrooms: p.bedrooms || p.bedroom || booking?.bhkType || '',
       size: p.size || '',
       bookingStatus: p.bookingStatus || booking?.status || booking?.currentBookingStatus || 'Pending',
       inspectionDate: p.inspectionDate || booking?.date || booking?.inspectionDateAndTime || null,
@@ -179,11 +238,7 @@ export default function InspectionReportView({
       reInsScore: Math.round(
         p.inspectionData?.overallhealthrating_reinsp ?? p.overallhealthrating_reinsp ?? 0
       ),
-      inspectionDetail: Array.isArray(p.inspectionDetail)
-        ? p.inspectionDetail
-        : Array.isArray(booking?.inspectionDetail)
-        ? booking.inspectionDetail
-        : [],
+      inspectionDetail: detailList,
     };
   }, [b2cProperty, booking]);
 
@@ -217,13 +272,112 @@ export default function InspectionReportView({
     }
   };
 
-  const handleDownloadReport = () => {
+  const handleOfficialPdfReport = async () => {
     if (property.reportUrl) {
       window.open(property.reportUrl, '_blank', 'noopener,noreferrer');
-    } else {
+      return;
+    }
+    const targetId = booking?.currentBookingId || booking?.id;
+    if (!targetId) {
       window.print();
+      return;
+    }
+    const win = window.open('', '_blank');
+    if (!win) {
+      setOfficialError('Popup blocked. Please allow popups for this site.');
+      return;
+    }
+    setOfficialLoading(true);
+    setOfficialError('');
+    try {
+      const res = await client.get(`/bookings/${targetId}/official-report`);
+      const html = res.data?.data?.reportHtml;
+      if (html) {
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        win.location.href = URL.createObjectURL(blob);
+      } else {
+        win.close();
+        setOfficialError(res.data?.message || 'Official report HTML not available.');
+      }
+    } catch (err) {
+      win.close();
+      setOfficialError(err.response?.data?.message || 'Failed to generate official PropChk PDF report.');
+    } finally {
+      setOfficialLoading(false);
     }
   };
+
+  // Build normalized, filterable category-wise data across all spaces
+  const spaceOptions = useMemo(() => {
+    return property.inspectionDetail.map((sp, i) => ({
+      index: i,
+      name: (sp.spaceName || sp.type || sp.Type || sp.inspectionTypes || `Space ${i + 1}`).toUpperCase(),
+    }));
+  }, [property.inspectionDetail]);
+
+  const { filteredSpaces, allCategories, totalChecks, filteredCount, totalSnags } = useMemo(() => {
+    const catSet = new Set();
+    let total = 0;
+    let snags = 0;
+    let matched = 0;
+    const qLower = searchText.trim().toLowerCase();
+
+    const spacesOut = property.inspectionDetail.map((sp, idx) => {
+      const insp = sp.inspection || sp;
+      const spaceName = (sp.spaceName || sp.type || sp.Type || sp.inspectionTypes || `Space ${idx + 1}`).toUpperCase();
+      const quality = (insp.quality || sp.quality || []).filter(
+        (q) => !q.inspectionFor || q.inspectionFor === 'quality'
+      );
+
+      const catMap = new Map();
+      quality.forEach((item, qIdx) => {
+        total++;
+        const rawCat = item.sideBand || item.element || (item.item?.includes(':') ? item.item.split(':')[0].trim() : 'Other');
+        const category = mapCategory(rawCat);
+        catSet.add(category);
+
+        const sev = String(item.issueType || 'MINOR').toUpperCase();
+        const ans = String(item.answer || item.selectedAnser || item.status || '').trim();
+        const isIssue = ans.toLowerCase() === 'unsatisfactory' || Boolean(item.issue || item.remarks);
+        if (isIssue) snags++;
+
+        const photos = getItemPhotos(item);
+
+        if (spaceFilter !== 'ALL' && spaceName !== spaceFilter) return;
+        if (categoryFilter !== 'ALL' && category !== categoryFilter) return;
+        if (severityFilter !== 'ALL' && sev !== severityFilter) return;
+        if (issuesOnly && !isIssue) return;
+        if (photosOnly && photos.length === 0) return;
+        if (qLower) {
+          const hay = `${item.item || ''} ${item.issue || ''} ${item.remarks || ''} ${category} ${spaceName}`.toLowerCase();
+          if (!hay.includes(qLower)) return;
+        }
+
+        matched++;
+        if (!catMap.has(category)) catMap.set(category, []);
+        catMap.get(category).push({
+          serialNo: qIdx + 1,
+          item: item.item || `Item ${qIdx + 1}`,
+          answer: ans || '—',
+          severity: sev,
+          isIssue,
+          remarks: item.issue || item.remarks || '',
+          photos,
+        });
+      });
+
+      const categories = Array.from(catMap.entries()).map(([category, items]) => ({ category, items }));
+      return { spaceName, categories };
+    }).filter((s) => s.categories.length > 0);
+
+    return {
+      filteredSpaces: spacesOut,
+      allCategories: Array.from(catSet).sort(),
+      totalChecks: total,
+      filteredCount: matched,
+      totalSnags: snags,
+    };
+  }, [property.inspectionDetail, spaceFilter, categoryFilter, severityFilter, issuesOnly, photosOnly, searchText]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -266,7 +420,24 @@ export default function InspectionReportView({
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
           <button
             type="button"
-            onClick={handleDownloadReport}
+            disabled={officialLoading}
+            onClick={handleOfficialPdfReport}
+            style={{
+              padding: '0.55rem 1.1rem',
+              borderRadius: '8px',
+              border: 'none',
+              background: '#0655a2',
+              color: '#ffffff',
+              fontWeight: 600,
+              fontSize: '0.85rem',
+              cursor: officialLoading ? 'wait' : 'pointer',
+            }}
+          >
+            {officialLoading ? 'Generating PDF Report…' : '📄 Official PropChk Report / Save PDF'}
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
             style={{
               padding: '0.55rem 1.1rem',
               borderRadius: '8px',
@@ -278,10 +449,16 @@ export default function InspectionReportView({
               cursor: 'pointer',
             }}
           >
-            {property.reportUrl ? '📄 Open Official PDF Report' : '🖨️ Print / Save PDF'}
+            🖨️ Print Web View
           </button>
         </div>
       </div>
+
+      {officialError && (
+        <div style={{ padding: '0.75rem 1rem', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', fontSize: '0.85rem' }}>
+          {officialError}
+        </div>
+      )}
 
       {/* Property + Customer / Inspector / Validator Info Grid (matches B2C) */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem' }}>
@@ -360,6 +537,177 @@ export default function InspectionReportView({
           </div>
         </div>
       </div>
+
+      {/* Category-Wise Quality Report & Filters (Web App View matching Official PDF) */}
+      {property.inspectionDetail.length > 0 && (
+        <div style={cardStyle}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #e5e7eb' }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0655a2' }}>
+                Category-Wise Quality Inspection Report
+              </h2>
+              <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.2rem' }}>
+                Showing <strong>{filteredCount}</strong> of <strong>{totalChecks}</strong> checks ({totalSnags} snags)
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', fontSize: '0.75rem', fontWeight: 600 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><span style={{ width: 11, height: 11, background: '#0655a2', display: 'inline-block', borderRadius: 2 }} /> Major</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><span style={{ width: 11, height: 11, background: '#6b9ed1', display: 'inline-block', borderRadius: 2 }} /> Minor</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><span style={{ width: 11, height: 11, background: '#dce8f4', border: '1px solid #94a3b8', display: 'inline-block', borderRadius: 2 }} /> Cosmetic</span>
+            </div>
+          </div>
+
+          {/* Filters Bar */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center', marginBottom: '1rem', padding: '0.75rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+            <select value={spaceFilter} onChange={(e) => setSpaceFilter(e.target.value)} style={{ padding: '0.45rem 0.65rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.82rem', background: '#fff' }}>
+              <option value="ALL">All Spaces ({spaceOptions.length})</option>
+              {spaceOptions.map((s) => (
+                <option key={s.index} value={s.name}>{s.name}</option>
+              ))}
+            </select>
+
+            <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} style={{ padding: '0.45rem 0.65rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.82rem', background: '#fff' }}>
+              <option value="ALL">All Categories ({allCategories.length})</option>
+              {allCategories.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+
+            <select value={severityFilter} onChange={(e) => setSeverityFilter(e.target.value)} style={{ padding: '0.45rem 0.65rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.82rem', background: '#fff' }}>
+              <option value="ALL">All Severities</option>
+              <option value="MAJOR">Major</option>
+              <option value="MINOR">Minor</option>
+              <option value="COSMETIC">Cosmetic</option>
+            </select>
+
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.82rem', fontWeight: 500, cursor: 'pointer', padding: '0.35rem 0.6rem', background: issuesOnly ? '#fee2e2' : '#fff', color: issuesOnly ? '#991b1b' : '#334155', borderRadius: '6px', border: '1px solid #cbd5e1' }}>
+              <input type="checkbox" checked={issuesOnly} onChange={(e) => setIssuesOnly(e.target.checked)} />
+              Issues Only
+            </label>
+
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.82rem', fontWeight: 500, cursor: 'pointer', padding: '0.35rem 0.6rem', background: photosOnly ? '#e0e7ff' : '#fff', color: photosOnly ? '#3730a3' : '#334155', borderRadius: '6px', border: '1px solid #cbd5e1' }}>
+              <input type="checkbox" checked={photosOnly} onChange={(e) => setPhotosOnly(e.target.checked)} />
+              With Photos
+            </label>
+
+            <input
+              type="text"
+              placeholder="Search issue or item…"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              style={{ flex: '1 1 180px', padding: '0.45rem 0.7rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.82rem', background: '#fff' }}
+            />
+
+            {(spaceFilter !== 'ALL' || categoryFilter !== 'ALL' || severityFilter !== 'ALL' || issuesOnly || photosOnly || searchText) && (
+              <button
+                type="button"
+                onClick={() => { setSpaceFilter('ALL'); setCategoryFilter('ALL'); setSeverityFilter('ALL'); setIssuesOnly(false); setPhotosOnly(false); setSearchText(''); }}
+                style={{ padding: '0.45rem 0.75rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '0.8rem', cursor: 'pointer', fontWeight: 600 }}
+              >
+                Reset
+              </button>
+            )}
+          </div>
+
+          {filteredSpaces.length === 0 ? (
+            <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>
+              No inspection items match the selected filters.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              {filteredSpaces.map((sp) => (
+                <div key={sp.spaceName} style={{ border: '1px solid #cbd5e1', borderRadius: '8px', overflow: 'hidden' }}>
+                  {/* Space Banner matching B2C PDF */}
+                  <div style={{ background: '#0655a2', color: '#ffffff', padding: '0.6rem 1rem', fontWeight: 700, fontSize: '0.9rem', letterSpacing: '0.02em' }}>
+                    QUALITY CHECK: {sp.spaceName}
+                  </div>
+
+                  {sp.categories.map((cat) => (
+                    <div key={cat.category}>
+                      {/* Category Sub-banner matching B2C PDF */}
+                      <div style={{ background: '#f8b516', color: '#1e293b', padding: '0.4rem 1rem', fontWeight: 700, fontSize: '0.84rem' }}>
+                        {cat.category} ({cat.items.length})
+                      </div>
+
+                      <div style={{ overflowX: 'auto' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
+                          <thead>
+                            <tr style={{ background: '#4b5563', color: '#ffffff' }}>
+                              <th style={{ width: '56px', padding: '0.45rem 0.6rem', textAlign: 'center', fontSize: '0.75rem' }}>S. NO.</th>
+                              <th style={{ padding: '0.45rem 0.75rem', textAlign: 'left', fontSize: '0.75rem' }}>ISSUE / CHECK ITEM</th>
+                              <th style={{ width: '110px', padding: '0.45rem 0.6rem', textAlign: 'center', fontSize: '0.75rem' }}>SEVERITY</th>
+                              <th style={{ width: '120px', padding: '0.45rem 0.6rem', textAlign: 'center', fontSize: '0.75rem' }}>STATUS</th>
+                              <th style={{ width: '210px', padding: '0.45rem 0.75rem', textAlign: 'center', fontSize: '0.75rem' }}>PICTURE</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {cat.items.map((row) => (
+                              <tr key={row.serialNo} style={{ borderBottom: '1px solid #e2e8f0', background: row.isIssue ? '#fffbeb' : '#ffffff' }}>
+                                <td style={{
+                                  textAlign: 'center',
+                                  fontWeight: 700,
+                                  color: row.severity === 'COSMETIC' ? '#1e293b' : '#ffffff',
+                                  background: getSeverityStripColor(row.severity),
+                                  padding: '0.6rem 0.4rem',
+                                }}>
+                                  {row.serialNo}
+                                </td>
+                                <td style={{ padding: '0.65rem 0.85rem', verticalAlign: 'middle' }}>
+                                  <div style={{ fontWeight: 600, color: '#0f172a' }}>{row.item}</div>
+                                  {row.remarks && (
+                                    <div style={{ marginTop: '0.25rem', color: '#b91c1c', fontSize: '0.8rem' }}>
+                                      <strong>Remark:</strong> {row.remarks}
+                                    </div>
+                                  )}
+                                </td>
+                                <td style={{ textAlign: 'center', padding: '0.5rem' }}>
+                                  <span style={{
+                                    padding: '2px 8px', borderRadius: '4px', fontSize: '0.72rem', fontWeight: 700,
+                                    background: row.severity === 'MAJOR' ? '#dbeafe' : row.severity === 'COSMETIC' ? '#f1f5f9' : '#e0f2fe',
+                                    color: row.severity === 'MAJOR' ? '#1e40af' : '#334155',
+                                  }}>
+                                    {row.severity}
+                                  </span>
+                                </td>
+                                <td style={{ textAlign: 'center', padding: '0.5rem' }}>
+                                  <span style={{
+                                    padding: '2px 8px', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 600,
+                                    background: row.isIssue ? '#fee2e2' : '#dcfce7',
+                                    color: row.isIssue ? '#991b1b' : '#166534',
+                                  }}>
+                                    {row.answer}
+                                  </span>
+                                </td>
+                                <td style={{ padding: '0.5rem', textAlign: 'center' }}>
+                                  {row.photos.length > 0 ? (
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'center' }}>
+                                      {row.photos.map((pic, pIdx) => (
+                                        <img
+                                          key={pIdx}
+                                          src={pic}
+                                          alt={`Check ${row.serialNo}`}
+                                          onClick={() => setLightboxImg(pic)}
+                                          style={{ width: '92px', height: '92px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #cbd5e1', cursor: 'zoom-in' }}
+                                        />
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>—</span>
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* List of Spaces — exact B2C table & expandable detail cards */}
       <div style={{ ...cardStyle, padding: 0, overflow: 'hidden' }}>
@@ -593,7 +941,7 @@ export default function InspectionReportView({
                                           <tr key={j}>
                                             <td style={{ padding: '6px 8px', borderTop: '1px solid #eff2f7' }}>{j + 1}</td>
                                             <td style={{ padding: '6px 8px', borderTop: '1px solid #eff2f7' }}>{b.item || b.name || '–'}</td>
-                                            <td style={{ padding: '6px 8px', borderTop: '1px solid #eff2f7' }}>{b.selectedAnser || b.brand || '–'}</td>
+                                            <td style={{ padding: '6px 8px', borderTop: '1px solid #eff2f7' }}>{b.selectedBrand || b.selectedAnser || b.answer || b.brand || '–'}</td>
                                           </tr>
                                         ))}
                                       </tbody>
@@ -623,7 +971,7 @@ export default function InspectionReportView({
                                           <tr key={j}>
                                             <td style={{ padding: '6px 8px', borderTop: '1px solid #eff2f7' }}>{j + 1}</td>
                                             <td style={{ padding: '6px 8px', borderTop: '1px solid #eff2f7' }}>{m.item || m.name || '–'}</td>
-                                            <td style={{ padding: '6px 8px', borderTop: '1px solid #eff2f7' }}>{m.selectedAnser || m.material || '–'}</td>
+                                            <td style={{ padding: '6px 8px', borderTop: '1px solid #eff2f7' }}>{m.selectedMaterial || m.selectedAnser || m.answer || m.material || '–'}</td>
                                           </tr>
                                         ))}
                                       </tbody>
@@ -649,13 +997,17 @@ export default function InspectionReportView({
                                         </tr>
                                       </thead>
                                       <tbody>
-                                        {insp.dimension.map((d, j) => (
-                                          <tr key={j}>
-                                            <td style={{ padding: '6px 8px', borderTop: '1px solid #eff2f7' }}>{j + 1}</td>
-                                            <td style={{ padding: '6px 8px', borderTop: '1px solid #eff2f7' }}>{d.item || d.name || '–'}</td>
-                                            <td style={{ padding: '6px 8px', borderTop: '1px solid #eff2f7' }}>{d.selectedAnser || d.value || '–'}</td>
-                                          </tr>
-                                        ))}
+                                        {insp.dimension.map((d, j) => {
+                                          const bVal = d.breadth || d.bredth;
+                                          const dimDisplay = d.singleField || (d.length && bVal ? `${d.length} × ${bVal}` : d.selectedAnser || d.value || '–');
+                                          return (
+                                            <tr key={j}>
+                                              <td style={{ padding: '6px 8px', borderTop: '1px solid #eff2f7' }}>{j + 1}</td>
+                                              <td style={{ padding: '6px 8px', borderTop: '1px solid #eff2f7' }}>{d.item || d.name || '–'}</td>
+                                              <td style={{ padding: '6px 8px', borderTop: '1px solid #eff2f7' }}>{dimDisplay}</td>
+                                            </tr>
+                                          );
+                                        })}
                                       </tbody>
                                     </table>
                                   </div>
@@ -787,6 +1139,22 @@ export default function InspectionReportView({
               </div>
             )}
           </div>
+        </div>
+      )}
+      {/* Photo Lightbox */}
+      {lightboxImg && (
+        <div
+          onClick={() => setLightboxImg(null)}
+          style={{
+            position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.85)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, padding: '1.5rem',
+          }}
+        >
+          <img
+            src={lightboxImg}
+            alt="Inspection photo"
+            style={{ maxWidth: '92vw', maxHeight: '88vh', borderRadius: '8px', boxShadow: '0 25px 50px rgba(0,0,0,0.4)' }}
+          />
         </div>
       )}
     </div>
