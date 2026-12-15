@@ -13,8 +13,12 @@ const FRIENDLY_STATUS = {
   CONFIRMED: { label: '✅ Confirmed', desc: null, color: '#047857', bg: '#ecfdf5' },
   CONFLICT: { label: '⚠️ Action Required', desc: 'There is an issue with your booking. Our team will contact you shortly.', color: '#991b1b', bg: '#fef2f2' },
   INSPECTION_DONE: { label: '🔍 Inspection Completed', desc: 'Our engineer completed site inspection. Quality validation in progress.', color: '#b45309', bg: '#fef3c7' },
-  VALIDATION_DONE: { label: '✓ Quality Verified', desc: 'Report has been validated and will be shared with you shortly.', color: '#166534', bg: '#dcfce7' },
+  VALIDATOR_ALLOTTED: { label: '🔎 Quality Validation Scheduled', desc: 'A validator has been allotted and is reviewing your inspection report.', color: '#6d28d9', bg: '#f5f3ff' },
+  VALIDATION_DONE: { label: '✓ Quality Verified', desc: 'Report has been validated and is ready to view & download.', color: '#166534', bg: '#dcfce7' },
+  APPROVED: { label: '✓ Quality Verified', desc: 'Report has been validated and is ready to view & download.', color: '#166534', bg: '#dcfce7' },
   REPORT_SENT: { label: '📄 Report Ready', desc: 'Your comprehensive property inspection report is ready to view & download.', color: '#047857', bg: '#ecfdf5' },
+  ON_HOLD: { label: '⏸️ On Hold', desc: 'Your inspection is currently on hold. Our team will update you shortly.', color: '#475569', bg: '#f1f5f9' },
+  POSTPONED: { label: '⏸️ On Hold', desc: 'Your inspection is currently on hold. Our team will update you shortly.', color: '#475569', bg: '#f1f5f9' },
   CANCELLED: { label: 'Cancelled', desc: null, color: '#374151', bg: '#f3f4f6' },
 };
 
@@ -156,7 +160,7 @@ export default function MyBookingsPage() {
                       <div style={{ color: 'var(--text-muted)', marginBottom: '0.2rem' }}>City</div>
                       <div style={{ fontWeight: 600 }}>{b.city}</div>
                     </div>
-                    {b.status === 'CONFIRMED' && b.engineerName && (
+                    {b.engineerName && (
                       <div>
                         <div style={{ color: 'var(--text-muted)', marginBottom: '0.2rem' }}>Inspector</div>
                         <div style={{ fontWeight: 600 }}>{b.engineerName}</div>
@@ -166,16 +170,16 @@ export default function MyBookingsPage() {
                   
                   {b.status !== 'CANCELLED' && (
                     <div style={{ marginTop: '1rem', borderTop: '1px solid var(--border-color)', paddingTop: '1rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-                      {['INSPECTION_DONE', 'VALIDATION_DONE', 'REPORT_SENT'].includes(b.status) && (
+                      {['VALIDATION_DONE', 'APPROVED', 'REPORT_SENT'].includes(b.status) && (
                         <button 
                           className="btn btn-primary" 
                           style={{ fontSize: '0.8125rem', padding: '0.45rem 1.1rem', backgroundColor: '#047857', borderColor: '#047857' }}
                           onClick={() => navigate(`/reports/${b.id}`, { state: { booking: b } })}
                         >
-                          📋 View Inspection Report
+                          📋 View & Download Report
                         </button>
                       )}
-                      {b.status !== 'REPORT_SENT' && (
+                      {!['INSPECTION_DONE', 'VALIDATOR_ALLOTTED', 'VALIDATION_DONE', 'APPROVED', 'REPORT_SENT'].includes(b.status) && (
                         <button 
                           className="btn btn-secondary" 
                           style={{ fontSize: '0.8125rem', padding: '0.4rem 1rem' }}

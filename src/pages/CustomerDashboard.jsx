@@ -54,11 +54,27 @@ const Field = ({ label, value, highlightRed }) => (
   </div>
 );
 
+const STAGE_LABELS = {
+  PENDING_APPROVAL: { label: 'Under Review', color: '#c2410c', bg: '#fff7ed' },
+  PENDING_ENGINEER_ASSIGNMENT: { label: 'Booking Confirmed (Awaiting Engineer)', color: '#1d4ed8', bg: '#eff6ff' },
+  CONFIRMED: { label: 'Engineer Allotted', color: '#047857', bg: '#ecfdf5' },
+  CONFLICT: { label: 'Schedule Update Needed', color: '#991b1b', bg: '#fef2f2' },
+  INSPECTION_DONE: { label: 'Inspection Completed (Validation Pending)', color: '#b45309', bg: '#fef3c7' },
+  VALIDATOR_ALLOTTED: { label: 'Validator Allotted (Review In Progress)', color: '#6d28d9', bg: '#f5f3ff' },
+  VALIDATION_DONE: { label: 'Quality Verified (Report Ready)', color: '#166534', bg: '#dcfce7' },
+  APPROVED: { label: 'Quality Verified (Report Ready)', color: '#166534', bg: '#dcfce7' },
+  REPORT_SENT: { label: 'Report Sent (Ready to View & Download)', color: '#047857', bg: '#ecfdf5' },
+  ON_HOLD: { label: 'On Hold', color: '#475569', bg: '#f1f5f9' },
+  POSTPONED: { label: 'On Hold', color: '#475569', bg: '#f1f5f9' },
+  CANCELLED: { label: 'Cancelled', color: '#374151', bg: '#f3f4f6' },
+};
+
 export default function CustomerDashboard() {
-  const { logout, name, email } = useAuth();
+  const { id: currentUserId, logout, name, email } = useAuth();
   const navigate = useNavigate();
   
   const [lead, setLead] = useState(null);
+  const [activeBooking, setActiveBooking] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -70,10 +86,16 @@ export default function CustomerDashboard() {
         return;
       }
       try {
-        const response = await client.get(`/leads/me?email=${encodeURIComponent(email)}`);
-        // If API returns an array, pick the first one, otherwise assume object
-        const data = response.data;
-        setLead(Array.isArray(data) ? data[0] : data);
+        const [leadRes, bookingsRes] = await Promise.all([
+          client.get(`/leads/me?email=${encodeURIComponent(email)}`),
+          currentUserId ? client.get(`/bookings/my?userId=${currentUserId}`).catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
+        ]);
+        const data = leadRes.data;
+        const myLead = Array.isArray(data) ? data[0] : data;
+        setLead(myLead);
+        const list = Array.isArray(bookingsRes.data) ? bookingsRes.data : [];
+        const active = list.find(b => !['CANCELLED', 'POSTPONED_CANCELLED'].includes(b.status)) || list[0] || null;
+        setActiveBooking(active);
       } catch (err) {
         setError(err.response?.data?.error || 'Failed to load your dashboard data');
       } finally {
@@ -81,7 +103,7 @@ export default function CustomerDashboard() {
       }
     };
     fetchMyData();
-  }, [email]);
+  }, [email, currentUserId]);
 
   const handleLogout = () => {
     logout();
@@ -114,7 +136,21 @@ export default function CustomerDashboard() {
     );
   }
 
-  const isReportReady = lead.reportStatus === 'Yes' || lead.reportStatus === 'Completed' || lead.reportUrl;
+  const bookingStatus = activeBooking?.status || lead.currentBookingStatus;
+  const stageInfo = STAGE_LABELS[bookingStatus] || null;
+  const targetBookingId = activeBooking?.id || lead.currentBookingId;
+  const isReportReady =
+    ['VALIDATION_DONE', 'APPROVED', 'REPORT_SENT'].includes(bookingStatus) ||
+    lead.reportStatus === 'Yes' ||
+    lead.reportStatus === 'Completed' ||
+    lead.reportStatus === 'Report Sent' ||
+    Boolean(lead.reportUrl);
+
+  const scheduleDisplay = activeBooking?.date
+    ? `${activeBooking.date}${activeBooking.slotTime ? ` (${activeBooking.slotTime})` : activeBooking.slot ? ` (${activeBooking.slot})` : ''}`
+    : formatDate(lead.inspectionDateAndTime);
+  const inspectorDisplay = activeBooking?.engineerName || lead.assignedEngineerName || lead.inspectionDoneBy;
+  const reportStatusDisplay = stageInfo ? stageInfo.label : (lead.reportStatus || 'Not Started');
 
   return (
     <div className="app-container">
@@ -146,27 +182,43 @@ export default function CustomerDashboard() {
 
         {/* Inspection Details */}
         <div className="card">
-          <h2 style={{ marginBottom: '1.5rem', fontSize: '1.25rem' }}>Inspection Details</h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.5rem' }}>
+            <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Inspection Details</h2>
+            {stageInfo && (
+              <span style={{
+                padding: '0.35rem 0.9rem',
+                borderRadius: '9999px',
+                fontSize: '0.8125rem',
+                fontWeight: 600,
+                backgroundColor: stageInfo.bg,
+                color: stageInfo.color,
+              }}>
+                {stageInfo.label}
+              </span>
+            )}
+          </div>
           <div className="dashboard-grid" style={{ marginBottom: 0, gap: '1.5rem' }}>
-            <Field label="Inspection Date & Time" value={formatDate(lead.inspectionDateAndTime)} />
-            <Field label="Inspector Name" value={lead.inspectionDoneBy} />
-            <Field label="Report Status" value={lead.reportStatus} />
+            <Field label="Inspection Date & Time" value={scheduleDisplay} />
+            <Field label="Assigned Engineer" value={inspectorDisplay} />
+            <Field label="Current Stage" value={reportStatusDisplay} />
           </div>
           
-          {/* Download Report Button */}
+          {/* View & Download Report Button */}
           {isReportReady && (
-            <div style={{ marginTop: '2rem' }}>
+            <div style={{ marginTop: '2rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
               <button 
                 className="btn btn-primary" 
                 onClick={() => {
-                  if (lead.reportUrl) {
+                  if (targetBookingId) {
+                    navigate(`/reports/${targetBookingId}`, { state: { booking: activeBooking || { id: targetBookingId } } });
+                  } else if (lead.reportUrl) {
                     window.open(lead.reportUrl, '_blank');
                   } else {
                     alert('Report download link is not currently available from the system.');
                   }
                 }}
               >
-                Download Inspection Report
+                📄 View & Download Inspection Report
               </button>
             </div>
           )}
