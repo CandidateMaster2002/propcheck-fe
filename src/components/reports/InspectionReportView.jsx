@@ -213,6 +213,25 @@ export default function InspectionReportView({
       : Array.isArray(booking?.inspectionDetail)
       ? booking.inspectionDetail
       : [];
+    let weightedAvg = 0;
+    let weightedScore = 0;
+    detailList.forEach((sp) => {
+      const insp = sp.inspection || sp;
+      const qList = (insp.quality || sp.quality || []).filter((q) => !q.inspectionFor || q.inspectionFor === 'quality');
+      const isSat = (q) => {
+        const a = String(q.answer || q.selectedAnser || q.status || '').trim().toLowerCase();
+        return a === 'satisfactory' || a === 'na' || a === 'n/a' || a === 'not applicable';
+      };
+      const maj = qList.filter((q) => String(q.issueType || '').toUpperCase() === 'MAJOR');
+      const min = qList.filter((q) => String(q.issueType || '').toUpperCase() === 'MINOR');
+      const cos = qList.filter((q) => String(q.issueType || '').toUpperCase() === 'COSMETIC');
+      weightedAvg += maj.length * 0.6 + min.length * 0.3 + cos.length * 0.1;
+      weightedScore += maj.filter(isSat).length * 0.6 + min.filter(isSat).length * 0.3 + cos.filter(isSat).length * 0.1;
+    });
+    const computedInsScore = weightedAvg > 0
+      ? Math.round((weightedScore / weightedAvg) * 100)
+      : Math.round(p.inspectionData?.overallhealthrating ?? p.overallhealthrating ?? booking?.insScore ?? 0);
+
     return {
       _id: p._id || booking?.b2cPropertyId || null,
       propertyName: p.propertyName || booking?.projectName || 'N/A',
@@ -232,9 +251,7 @@ export default function InspectionReportView({
       validatorId: p.validatorId || null,
       reportUrl: p.reportUrl || booking?.reportUrl || '',
       videoUrl: p.videoUrl || '',
-      insScore: Math.round(
-        p.inspectionData?.overallhealthrating ?? p.overallhealthrating ?? booking?.insScore ?? 0
-      ),
+      insScore: computedInsScore,
       reInsScore: Math.round(
         p.inspectionData?.overallhealthrating_reinsp ?? p.overallhealthrating_reinsp ?? 0
       ),
