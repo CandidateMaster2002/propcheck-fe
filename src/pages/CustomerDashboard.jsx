@@ -203,23 +203,52 @@ export default function CustomerDashboard() {
             <Field label="Current Stage" value={reportStatusDisplay} />
           </div>
           
-          {/* View & Download Report Button */}
+          {/* View & Download Report Button(s) */}
           {isReportReady && (
             <div style={{ marginTop: '2rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <button 
-                className="btn btn-primary" 
-                onClick={() => {
-                  if (targetBookingId) {
-                    navigate(`/reports/${targetBookingId}`, { state: { booking: activeBooking || { id: targetBookingId } } });
-                  } else if (lead.reportUrl) {
-                    window.open(lead.reportUrl, '_blank');
-                  } else {
-                    alert('Report download link is not currently available from the system.');
-                  }
-                }}
-              >
-                📄 View & Download Inspection Report
-              </button>
+              {lead.inspectionBookingId && lead.reInspectionBookingId ? (
+                <>
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => navigate(`/reports/${lead.inspectionBookingId}`, { state: { booking: activeBooking || { id: lead.inspectionBookingId } } })}
+                  >
+                    📄 View & Download Inspection Report
+                  </button>
+                  <button
+                    className="btn btn-primary"
+                    style={{ backgroundColor: '#7c3aed', borderColor: '#7c3aed' }}
+                    onClick={() => navigate(`/reports/${lead.reInspectionBookingId}`, { state: { booking: activeBooking || { id: lead.reInspectionBookingId } } })}
+                  >
+                    🔁 View & Download Re-Inspection Report
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button 
+                    className="btn btn-primary" 
+                    onClick={() => {
+                      if (targetBookingId) {
+                        navigate(`/reports/${targetBookingId}`, { state: { booking: activeBooking || { id: targetBookingId } } });
+                      } else if (lead.reportUrl) {
+                        window.open(lead.reportUrl, '_blank');
+                      } else {
+                        alert('Report download link is not currently available from the system.');
+                      }
+                    }}
+                  >
+                    📄 View & Download Inspection Report
+                  </button>
+                  {lead.reInspectionReportUrl && (
+                    <button
+                      className="btn btn-primary"
+                      style={{ backgroundColor: '#7c3aed', borderColor: '#7c3aed' }}
+                      onClick={() => window.open(lead.reInspectionReportUrl, '_blank')}
+                    >
+                      🔁 View & Download Re-Inspection Report
+                    </button>
+                  )}
+                </>
+              )}
             </div>
           )}
         </div>

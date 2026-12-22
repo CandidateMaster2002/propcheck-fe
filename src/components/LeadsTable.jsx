@@ -56,6 +56,9 @@ const COLUMNS = [
   { key: 'bhkType', label: 'BHK Type', defaultVisible: true },
   { key: 'dealType', label: 'Deal Type', defaultVisible: true },
   { key: 'bookedBy', label: 'Booked By', defaultVisible: true },
+  { key: 'leadOwner', label: 'Lead Owner (CRM)', defaultVisible: true },
+  { key: 'dealClosureDate', label: 'Deal Closure Date', defaultVisible: true },
+  { key: 'reportSentDate', label: 'Report Sent Date', defaultVisible: true },
   { key: 'inspectionType', label: 'Inspection Type', defaultVisible: true },
   { key: 'inspectionDateAndTime', label: 'Inspection Date', defaultVisible: true },
   { key: 'inspectionDoneBy', label: 'Inspection Done By', defaultVisible: true },
@@ -243,6 +246,33 @@ export default function LeadsTable({ leads, users = [], loading, emptyMessage, o
     );
   };
 
+  const handleExportCsv = () => {
+    const activeCols = COLUMNS.filter(c => visibleColumns.includes(c.key));
+    const escapeCsv = (val) => {
+      const s = val === null || val === undefined ? '' : String(val);
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const header = activeCols.map(c => escapeCsv(c.label)).join(',');
+    const rows = filteredLeads.map(lead =>
+      activeCols.map(c => {
+        if (c.key === 'bookingStatus') return escapeCsv(lead.currentBookingStatus || 'NOT_SCHEDULED');
+        if (c.key === 'inspectionDateAndTime') return escapeCsv(formatDate(lead.inspectionDateAndTime));
+        if (c.key === 'dealClosureDate' || c.key === 'reportSentDate') return escapeCsv(lead[c.key] || '');
+        return escapeCsv(lead[c.key] ?? '');
+      }).join(',')
+    );
+    const csvContent = [header, ...rows].join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `propchk-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   const renderCell = (lead, colKey) => {
     switch (colKey) {
       case 'paymentStatus': 
@@ -372,8 +402,18 @@ export default function LeadsTable({ leads, users = [], loading, emptyMessage, o
           </div>
         </div>
 
-        {/* Column Selector */}
-        <div style={{ position: 'relative' }}>
+        {/* Export & Column Selector */}
+        <div style={{ position: 'relative', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={handleExportCsv}
+            disabled={filteredLeads.length === 0}
+            style={{ padding: '0.35rem 0.75rem', fontSize: '0.875rem' }}
+            title="Export currently filtered rows to CSV"
+          >
+            📥 Export CSV ({filteredLeads.length})
+          </button>
           <button 
             className="btn btn-secondary" 
             onClick={() => setShowColumnSelector(!showColumnSelector)}

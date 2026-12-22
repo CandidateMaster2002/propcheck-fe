@@ -48,13 +48,22 @@ export function getDefaultDatePresetForStatus(bookingFilter) {
  * For UNBOOKED leads, matches against lead added/synced date (syncedAt || zohoModifiedTime).
  * For scheduled/booked leads, matches against inspectionDateAndTime (falling back to syncedAt if absent).
  */
-export function filterLeadsByDate(leads, { bookingFilter, datePreset, customDate, rangeStart, rangeEnd }) {
+export function filterLeadsByDate(leads, { bookingFilter, dateField = 'INSPECTION', datePreset, customDate, rangeStart, rangeEnd }) {
   if (!Array.isArray(leads)) return [];
 
   const isUnbookedMode = bookingFilter === 'UNBOOKED';
 
   const getTargetYmd = (lead) => {
-    if (isUnbookedMode) {
+    if (dateField === 'DEAL_CLOSURE') {
+      return extractYmd(lead.dealClosureDate);
+    }
+    if (dateField === 'REPORT_SENT') {
+      return extractYmd(lead.reportSentDate || lead.reInspectionReportSentDate);
+    }
+    if (dateField === 'RE_INSPECTION') {
+      return extractYmd(lead.reInspectionDateAndTime || (lead.currentBookingType === 'REINSPECTION' ? (lead.inspectionDateAndTime || lead.date) : ''));
+    }
+    if (dateField === 'ADDED' || isUnbookedMode) {
       return extractYmd(lead.syncedAt || lead.zohoModifiedTime);
     }
     return extractYmd(lead.inspectionDateAndTime || lead.date);

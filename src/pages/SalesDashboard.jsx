@@ -22,6 +22,7 @@ export default function SalesDashboard() {
         cityFilter: city || '',
         ownerFilter: 'All',
         bookingFilter: 'ALL',
+        dateField: 'INSPECTION',
         datePreset: 'ALL',
         customDate: getTodayYmd(),
         rangeStart: getTodayYmd(),
@@ -37,6 +38,7 @@ export default function SalesDashboard() {
   const salesUsers = allUsers.filter(u => u.role === 'SALES');
   const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
   const [bookingFilter, setBookingFilter] = useState(initialFilters.bookingFilter);
+  const [dateField, setDateField] = useState(initialFilters.dateField || 'INSPECTION');
   const [datePreset, setDatePreset] = useState(initialFilters.datePreset);
   const [customDate, setCustomDate] = useState(initialFilters.customDate);
   const [rangeStart, setRangeStart] = useState(initialFilters.rangeStart);
@@ -49,12 +51,13 @@ export default function SalesDashboard() {
       cityFilter,
       ownerFilter,
       bookingFilter,
+      dateField,
       datePreset,
       customDate,
       rangeStart,
       rangeEnd,
     });
-  }, [searchQuery, cityFilter, ownerFilter, bookingFilter, datePreset, customDate, rangeStart, rangeEnd]);
+  }, [searchQuery, cityFilter, ownerFilter, bookingFilter, dateField, datePreset, customDate, rangeStart, rangeEnd]);
   const [bookingLeadTarget, setBookingLeadTarget] = useState(null);
   
   // States for modals
@@ -70,12 +73,13 @@ export default function SalesDashboard() {
     () =>
       filterLeadsByDate(leads, {
         bookingFilter,
+        dateField,
         datePreset,
         customDate,
         rangeStart,
         rangeEnd,
       }),
-    [leads, bookingFilter, datePreset, customDate, rangeStart, rangeEnd]
+    [leads, bookingFilter, dateField, datePreset, customDate, rangeStart, rangeEnd]
   );
 
   useEffect(() => {
@@ -404,6 +408,7 @@ export default function SalesDashboard() {
                 <option value="PENDING_ENGINEER">Date Allotted (Engineer Not Allotted)</option>
                 <option value="ENGINEER_ALLOTTED">Engineer Allotted</option>
                 <option value="INSPECTION_DONE">Inspection Done</option>
+                <option value="VALIDATOR_ALLOTTED">Validator Allotted</option>
                 <option value="VALIDATION_DONE">Validation Done</option>
                 <option value="REPORT_SENT">Report Sent</option>
                 <option value="POSTPONED">On Hold</option>
@@ -413,6 +418,8 @@ export default function SalesDashboard() {
 
             <DateFilterControl
               bookingFilter={bookingFilter}
+              dateField={dateField}
+              setDateField={setDateField}
               datePreset={datePreset}
               setDatePreset={setDatePreset}
               customDate={customDate}

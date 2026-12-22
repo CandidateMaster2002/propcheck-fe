@@ -345,6 +345,7 @@ export default function AdminDashboard() {
         selectedCity: '',
         ownerFilter: 'All',
         bookingFilter: 'ALL',
+        dateField: 'INSPECTION',
         datePreset: 'ALL',
         customDate: getTodayYmd(),
         rangeStart: getTodayYmd(),
@@ -360,6 +361,7 @@ export default function AdminDashboard() {
   const [selectedCity, setSelectedCity] = useState(initialFilters.selectedCity);
   const [ownerFilter, setOwnerFilter] = useState(initialFilters.ownerFilter);
   const [bookingFilter, setBookingFilter] = useState(initialFilters.bookingFilter);
+  const [dateField, setDateField] = useState(initialFilters.dateField || 'INSPECTION');
   const [datePreset, setDatePreset] = useState(initialFilters.datePreset);
   const [customDate, setCustomDate] = useState(initialFilters.customDate);
   const [rangeStart, setRangeStart] = useState(initialFilters.rangeStart);
@@ -371,12 +373,13 @@ export default function AdminDashboard() {
       selectedCity,
       ownerFilter,
       bookingFilter,
+      dateField,
       datePreset,
       customDate,
       rangeStart,
       rangeEnd,
     });
-  }, [searchQuery, selectedCity, ownerFilter, bookingFilter, datePreset, customDate, rangeStart, rangeEnd]);
+  }, [searchQuery, selectedCity, ownerFilter, bookingFilter, dateField, datePreset, customDate, rangeStart, rangeEnd]);
   const [bookingLeadTarget, setBookingLeadTarget] = useState(null);
   const [assignEngineerTarget, setAssignEngineerTarget] = useState(null);
   const [assignValidatorTarget, setAssignValidatorTarget] = useState(null);
@@ -391,12 +394,13 @@ export default function AdminDashboard() {
     () =>
       filterLeadsByDate(leads, {
         bookingFilter,
+        dateField,
         datePreset,
         customDate,
         rangeStart,
         rangeEnd,
       }),
-    [leads, bookingFilter, datePreset, customDate, rangeStart, rangeEnd]
+    [leads, bookingFilter, dateField, datePreset, customDate, rangeStart, rangeEnd]
   );
 
   useEffect(() => {
@@ -860,6 +864,7 @@ export default function AdminDashboard() {
                     <option value="PENDING_ENGINEER">Date Allotted (Engineer Not Allotted)</option>
                     <option value="ENGINEER_ALLOTTED">Engineer Allotted</option>
                     <option value="INSPECTION_DONE">Inspection Done</option>
+                    <option value="VALIDATOR_ALLOTTED">Validator Allotted</option>
                     <option value="VALIDATION_DONE">Validation Done</option>
                     <option value="REPORT_SENT">Report Sent</option>
                     <option value="POSTPONED">On Hold</option>
@@ -869,6 +874,8 @@ export default function AdminDashboard() {
 
                 <DateFilterControl
                   bookingFilter={bookingFilter}
+                  dateField={dateField}
+                  setDateField={setDateField}
                   datePreset={datePreset}
                   setDatePreset={setDatePreset}
                   customDate={customDate}

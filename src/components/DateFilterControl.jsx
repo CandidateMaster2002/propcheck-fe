@@ -2,6 +2,8 @@ import React from 'react';
 
 export default function DateFilterControl({
   bookingFilter,
+  dateField,
+  setDateField,
   datePreset,
   setDatePreset,
   customDate,
@@ -12,10 +14,37 @@ export default function DateFilterControl({
   setRangeEnd,
 }) {
   const isUnbooked = bookingFilter === 'UNBOOKED';
-  const labelText = isUnbooked ? 'Lead Added Date' : 'Inspection Date';
+  const activeField = dateField || (isUnbooked ? 'ADDED' : 'INSPECTION');
+  const labelMap = {
+    INSPECTION: isUnbooked ? 'Lead Added Date' : 'Inspection Date',
+    DEAL_CLOSURE: 'Deal Closure Date',
+    REPORT_SENT: 'Report Sent Date',
+    RE_INSPECTION: 'Re-Inspection Date',
+    ADDED: 'Lead Added Date',
+  };
+  const labelText = labelMap[activeField] || 'Inspection Date';
 
   return (
     <>
+      {setDateField && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+          <label style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-muted)' }}>
+            Date Type
+          </label>
+          <select
+            value={dateField || 'INSPECTION'}
+            onChange={(e) => setDateField(e.target.value)}
+            style={{ padding: '0.6rem', borderRadius: '0.5rem', border: '1px solid var(--border-color)' }}
+          >
+            <option value="INSPECTION">{isUnbooked ? 'Lead Added Date' : 'Inspection Date'}</option>
+            <option value="DEAL_CLOSURE">Deal Closure Date</option>
+            <option value="REPORT_SENT">Report Sent Date</option>
+            <option value="RE_INSPECTION">Re-Inspection Date</option>
+            <option value="ADDED">Lead Added Date</option>
+          </select>
+        </div>
+      )}
+
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
         <label style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-muted)' }}>
           {labelText}

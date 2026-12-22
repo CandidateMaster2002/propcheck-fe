@@ -769,7 +769,31 @@ export default function InspectionReportView({
           </div>
         ) : property.inspectionDetail.length === 0 ? (
           <div style={{ padding: '2.5rem', textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>
-            {b2cError || 'No B2C inspection checklist data has been synced for this property yet.'}
+            {property.reportUrl ? (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.85rem' }}>
+                <div style={{ fontWeight: 600, color: '#0f172a' }}>
+                  Pre-Portal Zoho Record — Detailed checklist is not in B2C, but the historical PDF report is available.
+                </div>
+                <button
+                  type="button"
+                  onClick={() => window.open(property.reportUrl, '_blank', 'noopener,noreferrer')}
+                  style={{
+                    padding: '0.6rem 1.25rem',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: '#0655a2',
+                    color: '#ffffff',
+                    fontWeight: 600,
+                    fontSize: '0.875rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  📄 Open Historical PDF Report
+                </button>
+              </div>
+            ) : (
+              b2cError || 'No B2C inspection checklist data has been synced for this property yet.'
+            )}
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>

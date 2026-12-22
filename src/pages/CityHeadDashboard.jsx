@@ -23,6 +23,7 @@ export default function CityHeadDashboard() {
         selectedCity: city || 'Hyderabad',
         ownerFilter: 'All',
         bookingFilter: 'ALL',
+        dateField: 'INSPECTION',
         datePreset: 'ALL',
         customDate: getTodayYmd(),
         rangeStart: getTodayYmd(),
@@ -34,6 +35,7 @@ export default function CityHeadDashboard() {
   const [leads, setLeads] = useState([]);
   const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
   const [bookingFilter, setBookingFilter] = useState(initialFilters.bookingFilter);
+  const [dateField, setDateField] = useState(initialFilters.dateField || 'INSPECTION');
   const [datePreset, setDatePreset] = useState(initialFilters.datePreset);
   const [customDate, setCustomDate] = useState(initialFilters.customDate);
   const [rangeStart, setRangeStart] = useState(initialFilters.rangeStart);
@@ -55,12 +57,13 @@ export default function CityHeadDashboard() {
       selectedCity,
       ownerFilter,
       bookingFilter,
+      dateField,
       datePreset,
       customDate,
       rangeStart,
       rangeEnd,
     });
-  }, [searchQuery, selectedCity, ownerFilter, bookingFilter, datePreset, customDate, rangeStart, rangeEnd]);
+  }, [searchQuery, selectedCity, ownerFilter, bookingFilter, dateField, datePreset, customDate, rangeStart, rangeEnd]);
   const [allUsers, setAllUsers] = useState([]);
   const salesUsers = allUsers.filter(u => u.role === 'SALES');
 
@@ -70,12 +73,13 @@ export default function CityHeadDashboard() {
     () =>
       filterLeadsByDate(leads, {
         bookingFilter,
+        dateField,
         datePreset,
         customDate,
         rangeStart,
         rangeEnd,
       }),
-    [leads, bookingFilter, datePreset, customDate, rangeStart, rangeEnd]
+    [leads, bookingFilter, dateField, datePreset, customDate, rangeStart, rangeEnd]
   );
 
   useEffect(() => {
@@ -383,6 +387,7 @@ export default function CityHeadDashboard() {
                 <option value="PENDING_ENGINEER">Date Allotted (Engineer Not Allotted)</option>
                 <option value="ENGINEER_ALLOTTED">Engineer Allotted</option>
                 <option value="INSPECTION_DONE">Inspection Done</option>
+                <option value="VALIDATOR_ALLOTTED">Validator Allotted</option>
                 <option value="VALIDATION_DONE">Validation Done</option>
                 <option value="REPORT_SENT">Report Sent</option>
                 <option value="POSTPONED">On Hold</option>
@@ -392,6 +397,8 @@ export default function CityHeadDashboard() {
 
             <DateFilterControl
               bookingFilter={bookingFilter}
+              dateField={dateField}
+              setDateField={setDateField}
               datePreset={datePreset}
               setDatePreset={setDatePreset}
               customDate={customDate}

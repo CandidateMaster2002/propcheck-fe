@@ -19,7 +19,8 @@ const getDatesBetween = (start, end) => {
 };
 
 // --- Quick Modal for Booking Details ---
-const BookingDetailModal = ({ bookingId, onClose }) => {
+const BookingDetailModal = ({ bookingId, slotInfo, onClose }) => {
+  const navigate = useNavigate();
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -62,6 +63,32 @@ const BookingDetailModal = ({ bookingId, onClose }) => {
                   <strong>Conflict Reason:</strong> {booking.conflictReason}
                 </div>
               )}
+              <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', paddingTop: '0.25rem' }}>
+                {(slotInfo?.zohoLeadId) && (
+                  <a
+                    href={`https://crm.zoho.in/crm/org60015112021/tab/Leads/${slotInfo.zohoLeadId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-primary"
+                    style={{ textDecoration: 'none', fontSize: '0.85rem', padding: '0.45rem 0.9rem' }}
+                  >
+                    🔗 Open in Zoho CRM ↗
+                  </a>
+                )}
+                {(slotInfo?.leadId || booking.leadId) && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      onClose();
+                      navigate(`/leads/${slotInfo?.leadId || booking.leadId}`);
+                    }}
+                    style={{ fontSize: '0.85rem', padding: '0.45rem 0.9rem' }}
+                  >
+                    📋 View Lead Details
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -95,7 +122,7 @@ export default function MasterSchedulePage() {
   const [schedules, setSchedules] = useState([]);
   const [loading, setLoading] = useState(false);
   const [syncingKeka, setSyncingKeka] = useState(false);
-  const [selectedBookingId, setSelectedBookingId] = useState(null);
+  const [selectedBooking, setSelectedBooking] = useState(null);
 
   const fetchSchedule = useCallback(async () => {
     if (!startDate || !endDate) return;
@@ -239,7 +266,7 @@ export default function MasterSchedulePage() {
     return (
       <td
         title={title}
-        onClick={() => bookingId ? setSelectedBookingId(bookingId) : null}
+        onClick={() => bookingId ? setSelectedBooking({ bookingId, leadId: slotInfo.leadId, zohoLeadId: slotInfo.zohoLeadId }) : null}
         style={{
           backgroundColor: bg,
           color,
@@ -487,10 +514,11 @@ export default function MasterSchedulePage() {
         </div>
       </div>
 
-      {selectedBookingId && (
+      {selectedBooking && (
         <BookingDetailModal 
-          bookingId={selectedBookingId} 
-          onClose={() => setSelectedBookingId(null)} 
+          bookingId={selectedBooking.bookingId}
+          slotInfo={selectedBooking}
+          onClose={() => setSelectedBooking(null)} 
         />
       )}
     </div>

@@ -433,14 +433,49 @@ export default function LeadDetail() {
               </div>
               <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
                 {['VALIDATION_DONE', 'REPORT_SENT', 'APPROVED'].includes(lead.currentBookingStatus) ? (
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => navigate(`/reports/${lead.currentBookingId || lead.id}`, { state: { booking: lead } })}
-                    style={{ backgroundColor: '#059669', borderColor: '#059669' }}
-                  >
-                    📋 View Inspection Report & Snags
-                  </button>
+                  <>
+                    {lead.inspectionBookingId && lead.reInspectionBookingId ? (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => navigate(`/reports/${lead.inspectionBookingId}`, { state: { booking: lead } })}
+                          style={{ backgroundColor: '#059669', borderColor: '#059669' }}
+                        >
+                          📋 View Inspection Report
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => navigate(`/reports/${lead.reInspectionBookingId}`, { state: { booking: lead } })}
+                          style={{ backgroundColor: '#7c3aed', borderColor: '#7c3aed' }}
+                        >
+                          🔁 View Re-Inspection Report
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => navigate(`/reports/${lead.currentBookingId || lead.id}`, { state: { booking: lead } })}
+                          style={{ backgroundColor: '#059669', borderColor: '#059669' }}
+                        >
+                          📋 View Inspection Report & Snags
+                        </button>
+                        {lead.reInspectionReportUrl && (
+                          <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={() => window.open(lead.reInspectionReportUrl, '_blank', 'noopener,noreferrer')}
+                            style={{ backgroundColor: '#7c3aed', borderColor: '#7c3aed' }}
+                          >
+                            🔁 View Re-Inspection Report
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </>
                 ) : (
                   <span style={{ fontSize: '0.85rem', color: '#92400e', background: '#fef3c7', padding: '0.45rem 0.75rem', borderRadius: '6px', fontWeight: 500 }}>
                     🔒 Report is locked until validated by the allotted Validator in the mobile app.
