@@ -93,6 +93,7 @@ export default function LeadDetail() {
   const [remarkInput, setRemarkInput] = useState('');
   const [savingRemark, setSavingRemark] = useState(false);
   const [sendingReport, setSendingReport] = useState(false);
+  const [sendingCredentials, setSendingCredentials] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [assignValidatorTarget, setAssignValidatorTarget] = useState(null);
   const [bookingLeadTarget, setBookingLeadTarget] = useState(null);
@@ -232,6 +233,22 @@ export default function LeadDetail() {
     }
   };
 
+  const handleSendCredentials = async () => {
+    if (!lead?.email) {
+      showToast('Lead does not have an email address.', 'error');
+      return;
+    }
+    setSendingCredentials(true);
+    try {
+      const response = await client.post(`/leads/${id}/send-credentials`);
+      showToast(response.data?.message || `Login credentials sent to ${lead.email}`, 'success');
+    } catch (err) {
+      showToast(err.response?.data?.error || 'Failed to send login credentials', 'error');
+    } finally {
+      setSendingCredentials(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="app-container">
@@ -292,6 +309,18 @@ export default function LeadDetail() {
             >
               ↗ Zoho Books
             </a>
+            {['ADMIN', 'SUPER_ADMIN', 'SALES', 'CITY_HEAD'].includes(role) && lead.email && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={sendingCredentials}
+                onClick={handleSendCredentials}
+                title="Send customer portal login email & password"
+                style={{ borderColor: '#bfdbfe', color: '#1d4ed8', backgroundColor: '#eff6ff' }}
+              >
+                {sendingCredentials ? 'Sending...' : '📧 Send Credentials'}
+              </button>
+            )}
             <PaymentBadge status={lead.paymentStatus} />
           </div>
         </div>
