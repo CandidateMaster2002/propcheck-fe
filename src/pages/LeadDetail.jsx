@@ -7,6 +7,7 @@ import CreateBookingModal from '../components/bookings/CreateBookingModal';
 import AssignEngineerModal from '../components/bookings/AssignEngineerModal';
 import AssignValidatorModal from '../components/bookings/AssignValidatorModal';
 import RescheduleBookingModal from '../components/bookings/RescheduleBookingModal';
+import SendWhatsAppModal from '../components/leads/SendWhatsAppModal';
 
 const formatDate = (isoString) => {
   if (!isoString) return '—';
@@ -94,6 +95,7 @@ export default function LeadDetail() {
   const [savingRemark, setSavingRemark] = useState(false);
   const [sendingReport, setSendingReport] = useState(false);
   const [sendingCredentials, setSendingCredentials] = useState(false);
+  const [whatsAppModalOpen, setWhatsAppModalOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [assignValidatorTarget, setAssignValidatorTarget] = useState(null);
   const [bookingLeadTarget, setBookingLeadTarget] = useState(null);
@@ -319,6 +321,17 @@ export default function LeadDetail() {
                 style={{ borderColor: '#bfdbfe', color: '#1d4ed8', backgroundColor: '#eff6ff' }}
               >
                 {sendingCredentials ? 'Sending...' : '📧 Send Credentials'}
+              </button>
+            )}
+            {['ADMIN', 'SUPER_ADMIN', 'SALES', 'CITY_HEAD'].includes(role) && lead.phone && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setWhatsAppModalOpen(true)}
+                title="Send WhatsApp message via Wati"
+                style={{ borderColor: '#bbf7d0', color: '#15803d', backgroundColor: '#f0fdf4' }}
+              >
+                💬 WhatsApp
               </button>
             )}
             <PaymentBadge status={lead.paymentStatus} />
@@ -597,6 +610,13 @@ export default function LeadDetail() {
           lead={bookingLeadTarget}
           onClose={() => setBookingLeadTarget(null)}
           onSuccess={fetchLead}
+        />
+      )}
+
+      {whatsAppModalOpen && (
+        <SendWhatsAppModal
+          lead={lead}
+          onClose={() => setWhatsAppModalOpen(false)}
         />
       )}
 
