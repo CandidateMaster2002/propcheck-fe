@@ -596,9 +596,18 @@ export default function AdminDashboard() {
               Welcome back, {adminName || 'Admin'} · {isSuperAdmin ? 'Full system & admin management' : 'Manage team roles & operations'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate('/profile')}
+          <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+            <button
+              type="button"
+              onClick={() => navigate('/settings')}
+              className="btn btn-secondary"
+              style={{ fontWeight: 600, padding: '0.45rem 0.85rem', fontSize: '0.875rem' }}
+            >
+              ⚙️ Settings
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/profile')}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -632,6 +641,7 @@ export default function AdminDashboard() {
             </span>
             <span>Profile</span>
           </button>
+          </div>
         </header>
 
         {/* Hamburger Navigation Menu */}
@@ -682,6 +692,7 @@ export default function AdminDashboard() {
                 { key: 'team', label: `👥 Our Team (${teamUsers.length})` },
                 { key: 'schedule', label: '🗓️ Engineers Schedule', route: '/schedule' },
                 { key: 'mobile-credentials', label: '📱 Mobile Login Credentials' },
+                { key: 'settings', label: '⚙️ Automation Settings', route: '/settings' },
               ].map((item) => {
                 const isActive = activeTab === item.key;
                 return (

@@ -12,6 +12,7 @@ import MyBookingsPage from './pages/MyBookingsPage';
 import MasterSchedulePage from './pages/MasterSchedulePage';
 import CreateBookingPage from './pages/CreateBookingPage';
 import InspectionReportPage from './pages/InspectionReportPage';
+import Settings from './pages/Settings';
 import ProtectedRoute from './components/ProtectedRoute';
 import DevApiToggle from './components/DevApiToggle';
 
@@ -25,6 +26,9 @@ function App() {
 
       <Route path="/admin" element={
         <ProtectedRoute allowedRole="ADMIN"><AdminDashboard /></ProtectedRoute>
+      } />
+      <Route path="/settings" element={
+        <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}><Settings /></ProtectedRoute>
       } />
       <Route path="/sales" element={
         <ProtectedRoute allowedRole="SALES"><SalesDashboard /></ProtectedRoute>
