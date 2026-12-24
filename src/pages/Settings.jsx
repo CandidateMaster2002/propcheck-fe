@@ -52,6 +52,8 @@ export default function Settings() {
   const [settings, setSettings] = useState({
     emailAutomationEnabled: true,
     whatsappAutomationEnabled: false,
+    zohoPushEnabled: false,
+    zohoConfigured: false,
     smtpConfigured: false,
     smtpUsername: '',
     watiEnvEnabled: false,
@@ -85,10 +87,16 @@ export default function Settings() {
       const res = await client.put('/settings', {
         emailAutomationEnabled: field === 'emailAutomationEnabled' ? nextValue : settings.emailAutomationEnabled,
         whatsappAutomationEnabled: field === 'whatsappAutomationEnabled' ? nextValue : settings.whatsappAutomationEnabled,
+        zohoPushEnabled: field === 'zohoPushEnabled' ? nextValue : settings.zohoPushEnabled,
         updatedBy: adminName || 'Admin',
       });
       setSettings(res.data);
-      const label = field === 'emailAutomationEnabled' ? 'Email Automation' : 'WhatsApp Automation';
+      const label =
+        field === 'emailAutomationEnabled'
+          ? 'Email Automation'
+          : field === 'whatsappAutomationEnabled'
+          ? 'WhatsApp Automation'
+          : 'Zoho CRM Two-Way Push';
       showToast(`${label} turned ${nextValue ? 'ON' : 'OFF'}`, 'success');
     } catch (err) {
       setSettings((s) => ({ ...s, [field]: prev }));
@@ -193,6 +201,42 @@ export default function Settings() {
                 disabled={saving}
                 onChange={(val) => handleToggle('whatsappAutomationEnabled', val)}
                 label="Toggle WhatsApp Messaging Automation"
+              />
+            </div>
+
+            {/* Zoho CRM Two-Way Push Card */}
+            <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1.5rem' }}>
+              <div style={{ flex: 1 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem' }}>
+                  <h2 style={{ margin: 0, fontSize: '1.15rem' }}>🔄 Zoho CRM Two-Way Push</h2>
+                  <span
+                    style={{
+                      padding: '0.2rem 0.65rem',
+                      borderRadius: '999px',
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      backgroundColor: settings.zohoPushEnabled ? '#dcfce7' : '#f1f5f9',
+                      color: settings.zohoPushEnabled ? '#166534' : '#475569',
+                    }}
+                  >
+                    {settings.zohoPushEnabled ? 'ON' : 'OFF'}
+                  </span>
+                </div>
+                <p style={{ margin: '0 0 0.65rem', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+                  Automatically pushes Portal CRUD updates (inspection date/time, assigned engineer, remarks,
+                  report status &amp; URL) back to Zoho CRM. Keep OFF while testing on a cloned database.
+                </p>
+                <div style={{ fontSize: '0.82rem', color: settings.zohoConfigured ? '#15803d' : '#b45309' }}>
+                  {settings.zohoConfigured
+                    ? '✓ Zoho CRM OAuth credentials configured'
+                    : '⚠ Zoho CRM refresh token not configured on backend'}
+                </div>
+              </div>
+              <ToggleSwitch
+                checked={settings.zohoPushEnabled}
+                disabled={saving}
+                onChange={(val) => handleToggle('zohoPushEnabled', val)}
+                label="Toggle Zoho CRM Two-Way Push"
               />
             </div>
 
