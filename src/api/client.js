@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const PROD_URL = 'https://propcheck-be.onrender.com/api';
+const PROD_URL = 'https://propcheck-be-heipuuh74a-el.a.run.app/api';
 const LOCAL_URL = 'http://localhost:8080/api';
 
 let baseURL = PROD_URL;
