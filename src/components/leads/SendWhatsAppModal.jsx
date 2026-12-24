@@ -15,14 +15,33 @@ export default function SendWhatsAppModal({ lead, onClose }) {
   const [errorMsg, setErrorMsg] = useState('');
 
   const buildDefaultParams = (paramNames) => {
+    const datePart = lead?.inspectionDateAndTime ? String(lead.inspectionDateAndTime).split(' ')[0] : '';
+    const timePart = lead?.inspectionDateAndTime && String(lead.inspectionDateAndTime).includes(' ')
+      ? String(lead.inspectionDateAndTime).split(' ').slice(1).join(' ')
+      : '';
+    const address = [lead?.projectName, lead?.flatNo ? `Unit ${lead.flatNo}` : '', lead?.city]
+      .filter(Boolean)
+      .join(', ');
+    const amt = lead?.totalRevenue ?? lead?.inspectionCost;
     const defaults = {
       first_name: lead?.customerName || '',
+      name: lead?.customerName || '',
+      customer_name: lead?.customerName || '',
       phone: lead?.phone || '',
+      customer_phone: lead?.phone || '',
       booking_id: lead?.currentBookingId ? String(lead.currentBookingId) : '',
-      new_date: lead?.inspectionDateAndTime ? String(lead.inspectionDateAndTime).split(' ')[0] : '',
-      new_time: lead?.inspectionDateAndTime && String(lead.inspectionDateAndTime).includes(' ')
-        ? String(lead.inspectionDateAndTime).split(' ').slice(1).join(' ')
-        : '',
+      service_name: lead?.inspectionType || 'Property Inspection',
+      property_address: address || 'Your Property',
+      total_amount: amt != null ? `INR ${amt}` : 'Paid',
+      booking_date: datePart,
+      booking_time: timePart,
+      new_date: datePart,
+      new_time: timePart,
+      completion_date: datePart,
+      completion_time: timePart,
+      technician_name: lead?.inspectionDoneBy || 'PropCheck Engineer',
+      technician_phone: '+91 8822 22 8822',
+      report_status: lead?.reportStatus || 'Available on Portal',
       lead_stage: lead?.currentBookingStatus || lead?.leadStage || '',
     };
     const next = {};
