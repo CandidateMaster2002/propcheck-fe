@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import client from '../api/client';
+import SidebarLayout from '../components/layout/SidebarLayout';
 import EditUserModal from '../components/EditUserModal';
 import LeadsTable from '../components/LeadsTable';
 import ConflictWidget from '../components/bookings/ConflictWidget';
@@ -262,6 +263,7 @@ export default function AdminDashboard() {
   const { logout, name: adminName, role: currentRole } = useAuth();
   const isSuperAdmin = currentRole === 'SUPER_ADMIN';
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [users, setUsers] = useState([]);
   const [tableLoading, setTableLoading] = useState(false);
@@ -270,7 +272,7 @@ export default function AdminDashboard() {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [validatorOnly, setValidatorOnly] = useState(false);
-  const [activeTab, setActiveTab] = useState('operations');
+  const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'operations');
   const [navMenuOpen, setNavMenuOpen] = useState(false);
   const navMenuRef = useRef(null);
   const [mobileCreds, setMobileCreds] = useState([]);
@@ -279,6 +281,13 @@ export default function AdminDashboard() {
   const [mobileCredsSearch, setMobileCredsSearch] = useState('');
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef(null);
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam && ['operations', 'team', 'mobile-credentials'].includes(tabParam) && tabParam !== activeTab) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (!navMenuOpen) return;
@@ -587,145 +596,28 @@ export default function AdminDashboard() {
   }, [teamUsers, search, roleFilter, validatorOnly]);
 
   return (
-    <div className="app-container">
-      <div className="dashboard-container">
-        <header className="dashboard-header">
-          <div>
-            <h1 style={{ marginBottom: 0 }}>{isSuperAdmin ? 'Super Admin Portal' : 'Admin Portal'}</h1>
-            <p style={{ color: 'var(--text-muted)' }}>
-              Welcome back, {adminName || 'Admin'} · {isSuperAdmin ? 'Full system & admin management' : 'Manage team roles & operations'}
-            </p>
-          </div>
-          <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-            <button
-              type="button"
-              onClick={() => navigate('/settings')}
-              className="btn btn-secondary"
-              style={{ fontWeight: 600, padding: '0.45rem 0.85rem', fontSize: '0.875rem' }}
-            >
-              ⚙️ Settings
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/profile')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.6rem',
-              padding: '0.4rem 0.9rem 0.4rem 0.45rem',
-              borderRadius: '999px',
-              border: '1px solid #e2e8f0',
-              background: '#ffffff',
-              color: '#0f172a',
-              fontWeight: 600,
-              fontSize: '0.875rem',
-              cursor: 'pointer',
-              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.06)',
-            }}
-          >
-            <span
-              style={{
-                width: '30px',
-                height: '30px',
-                borderRadius: '50%',
-                background: '#eef2ff',
-                color: '#4338ca',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '0.8rem',
-                fontWeight: 700,
-              }}
-            >
-              {(adminName || 'A').trim().slice(0, 2).toUpperCase()}
-            </span>
-            <span>Profile</span>
-          </button>
-          </div>
-        </header>
-
-        {/* Hamburger Navigation Menu */}
-        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', alignItems: 'center', position: 'relative' }} ref={navMenuRef}>
-          <button
-            type="button"
-            onClick={() => setNavMenuOpen((v) => !v)}
-            className="btn btn-secondary"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              fontWeight: 600,
-              padding: '0.5rem 0.9rem',
-            }}
-            aria-expanded={navMenuOpen}
-          >
-            <span style={{ fontSize: '1.1rem', lineHeight: 1 }}>☰</span>
-            <span>
-              {activeTab === 'operations'
-                ? `Customers (${displayedLeads.length})`
-                : activeTab === 'team'
-                ? `Our Team (${teamUsers.length})`
-                : `Mobile Credentials (${mobileCreds.length})`}
-            </span>
-          </button>
-
-          {navMenuOpen && (
-            <div
-              style={{
-                position: 'absolute',
-                top: 'calc(100% + 6px)',
-                left: 0,
-                minWidth: '240px',
-                background: '#ffffff',
-                border: '1px solid #e2e8f0',
-                borderRadius: '0.75rem',
-                boxShadow: '0 12px 28px rgba(15, 23, 42, 0.14)',
-                padding: '0.4rem',
-                zIndex: 40,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.2rem',
-              }}
-            >
-              {[
-                { key: 'operations', label: `📋 Customers (${displayedLeads.length})` },
-                { key: 'team', label: `👥 Our Team (${teamUsers.length})` },
-                { key: 'schedule', label: '🗓️ Engineers Schedule', route: '/schedule' },
-                { key: 'mobile-credentials', label: '📱 Mobile Login Credentials' },
-                { key: 'settings', label: '⚙️ Automation Settings', route: '/settings' },
-              ].map((item) => {
-                const isActive = activeTab === item.key;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => {
-                      setNavMenuOpen(false);
-                      if (item.route) {
-                        navigate(item.route);
-                      } else {
-                        setActiveTab(item.key);
-                      }
-                    }}
-                    style={{
-                      textAlign: 'left',
-                      padding: '0.6rem 0.85rem',
-                      borderRadius: '0.5rem',
-                      border: 'none',
-                      background: isActive ? '#eef2ff' : 'transparent',
-                      color: isActive ? '#4338ca' : '#1e293b',
-                      fontWeight: isActive ? 600 : 500,
-                      fontSize: '0.875rem',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
+    <SidebarLayout
+      activeKey={activeTab}
+      onSelectKey={(tab) => {
+        setActiveTab(tab);
+        setSearchParams({ tab });
+      }}
+      counts={{
+        customers: displayedLeads.length,
+        team: teamUsers.length,
+        mobileCreds: mobileCreds.length,
+      }}
+    >
+      <div className="app-container">
+        <div className="dashboard-container">
+          <header className="dashboard-header" style={{ marginBottom: '1.25rem' }}>
+            <div>
+              <h1 style={{ marginBottom: 0 }}>{isSuperAdmin ? 'Super Admin Portal' : 'Admin Portal'}</h1>
+              <p style={{ color: 'var(--text-muted)' }}>
+                Welcome back, {adminName || 'Admin'} · {isSuperAdmin ? 'Full system & admin management' : 'Manage team roles & operations'}
+              </p>
             </div>
-          )}
-        </div>
+          </header>
 
         {activeTab === 'operations' && (
           <>
@@ -1297,7 +1189,8 @@ export default function AdminDashboard() {
             onSuccess={fetchUsers}
           />
         )}
+        </div>
       </div>
-    </div>
+    </SidebarLayout>
   );
 }

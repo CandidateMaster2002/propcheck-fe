@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import client from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import SidebarLayout from '../components/layout/SidebarLayout';
 
 const ToggleSwitch = ({ checked, disabled, onChange, label }) => (
   <button
@@ -120,24 +121,17 @@ export default function Settings() {
   };
 
   return (
-    <div className="app-container">
-      <div className="dashboard-container" style={{ maxWidth: '820px' }}>
-        <header className="dashboard-header" style={{ marginBottom: '1.5rem' }}>
-          <div>
-            <button
-              type="button"
-              onClick={() => navigate('/admin')}
-              className="btn btn-secondary"
-              style={{ marginBottom: '0.75rem', padding: '0.35rem 0.75rem', fontSize: '0.875rem' }}
-            >
-              ← Back to Admin Dashboard
-            </button>
-            <h1 style={{ marginBottom: '0.25rem' }}>⚙️ Automation Settings</h1>
-            <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-              Control automated Email and WhatsApp notifications across Zoho sync and booking stages.
-            </p>
-          </div>
-        </header>
+    <SidebarLayout activeKey="settings">
+      <div className="app-container">
+        <div className="dashboard-container" style={{ maxWidth: '820px' }}>
+          <header className="dashboard-header" style={{ marginBottom: '1.5rem' }}>
+            <div>
+              <h1 style={{ marginBottom: '0.25rem' }}>⚙️ Automation Settings</h1>
+              <p style={{ color: 'var(--text-muted)', margin: 0 }}>
+                Control automated Email and WhatsApp notifications across Zoho sync and booking stages.
+              </p>
+            </div>
+          </header>
 
         {loading ? (
           <div className="card" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem' }}>
@@ -279,7 +273,8 @@ export default function Settings() {
             )}
           </div>
         )}
+        </div>
       </div>
-    </div>
+    </SidebarLayout>
   );
 }

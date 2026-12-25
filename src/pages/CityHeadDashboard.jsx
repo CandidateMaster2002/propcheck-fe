@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import client from '../api/client';
+import SidebarLayout from '../components/layout/SidebarLayout';
 import LeadsTable from '../components/LeadsTable';
 import ConflictWidget from '../components/bookings/ConflictWidget';
 import CreateBookingModal from '../components/bookings/CreateBookingModal';
@@ -201,67 +202,17 @@ export default function CityHeadDashboard() {
   };
 
   return (
-    <div className="app-container">
-      <div className="dashboard-container">
-        <header className="dashboard-header">
-          <div>
-            <h1 style={{ marginBottom: 0 }}>City Lead Dashboard</h1>
-            <p style={{ color: 'var(--text-muted)' }}>
-              Welcome back, {name || 'City Lead'} | Managing: {city || 'Unassigned'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate('/profile')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.6rem',
-              padding: '0.4rem 0.9rem 0.4rem 0.45rem',
-              borderRadius: '999px',
-              border: '1px solid #e2e8f0',
-              background: '#ffffff',
-              color: '#0f172a',
-              fontWeight: 600,
-              fontSize: '0.875rem',
-              cursor: 'pointer',
-              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.06)',
-            }}
-          >
-            <span
-              style={{
-                width: '30px',
-                height: '30px',
-                borderRadius: '50%',
-                background: '#eef2ff',
-                color: '#4338ca',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '0.8rem',
-                fontWeight: 700,
-              }}
-            >
-              {(name || 'CL').trim().slice(0, 2).toUpperCase()}
-            </span>
-            <span>Profile</span>
-          </button>
-        </header>
-
-        {/* Clean Navigation Bar */}
-        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <button type="button" className="btn btn-primary">
-            📋 Customers ({displayedLeads.length})
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={() => navigate('/schedule')}>
-            🗓️ Engineers Schedule
-          </button>
-          {(role === 'ADMIN' || role === 'SUPER_ADMIN') && (
-            <button type="button" className="btn btn-secondary" onClick={() => navigate('/admin')}>
-              🛡️ Admin Portal
-            </button>
-          )}
-        </div>
+    <SidebarLayout activeKey="cityhead">
+      <div className="app-container">
+        <div className="dashboard-container">
+          <header className="dashboard-header" style={{ marginBottom: '1.25rem' }}>
+            <div>
+              <h1 style={{ marginBottom: 0 }}>City Lead Dashboard</h1>
+              <p style={{ color: 'var(--text-muted)' }}>
+                Welcome back, {name || 'City Lead'} | Managing: {city || 'Unassigned'}
+              </p>
+            </div>
+          </header>
 
         <ConflictWidget city={selectedCity} />
 
@@ -453,7 +404,8 @@ export default function CityHeadDashboard() {
             onSuccess={fetchLeads}
           />
         )}
+        </div>
       </div>
-    </div>
+    </SidebarLayout>
   );
 }

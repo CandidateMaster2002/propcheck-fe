@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import client from '../api/client';
+import SidebarLayout from '../components/layout/SidebarLayout';
 
 export default function Profile() {
   const { email, logout } = useAuth();
@@ -36,12 +37,12 @@ export default function Profile() {
   };
 
   return (
-    <div className="app-container">
-      <div className="dashboard-container" style={{ maxWidth: '600px' }}>
-        <header className="dashboard-header" style={{ alignItems: 'center' }}>
-          <h1 style={{ marginBottom: 0 }}>Profile Settings</h1>
-          <button className="btn btn-secondary" onClick={() => navigate(-1)}>Go Back</button>
-        </header>
+    <SidebarLayout activeKey="profile">
+      <div className="app-container">
+        <div className="dashboard-container" style={{ maxWidth: '600px' }}>
+          <header className="dashboard-header" style={{ alignItems: 'center' }}>
+            <h1 style={{ marginBottom: 0 }}>Profile Settings</h1>
+          </header>
 
         <div className="card">
           <h2 style={{ marginBottom: '1.5rem', fontSize: '1.25rem' }}>Change Password</h2>
@@ -114,7 +115,8 @@ export default function Profile() {
             Log Out
           </button>
         </div>
+        </div>
       </div>
-    </div>
+    </SidebarLayout>
   );
 }

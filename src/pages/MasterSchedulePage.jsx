@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import client from '../api/client';
 import { BookingStatusBadge, BookingTypeBadge, SlotBadge } from '../components/bookings/BookingStatusBadge';
+import SidebarLayout from '../components/layout/SidebarLayout';
 
 const CITIES = ['All', 'Bangalore', 'Hyderabad', 'Delhi NCR', 'Mumbai', 'Pune', 'Chennai', 'Others'];
 
@@ -289,16 +290,16 @@ export default function MasterSchedulePage() {
   };
 
   return (
-    <div className="app-container">
-      <div className="dashboard-container" style={{ maxWidth: '98%', padding: '1.5rem' }}>
-        {/* Header */}
-        <header className="dashboard-header" style={{ marginBottom: '1.5rem' }}>
-          <div>
-            <h1 style={{ marginBottom: 0 }}>Engineer Master Schedule</h1>
-            <p style={{ color: 'var(--text-muted)' }}>Matrix view of engineer availability and bookings</p>
-          </div>
-          <button className="btn btn-secondary" onClick={() => navigate(-1)}>← Back</button>
-        </header>
+    <SidebarLayout activeKey="schedule">
+      <div className="app-container">
+        <div className="dashboard-container" style={{ maxWidth: '98%', padding: '1.5rem' }}>
+          {/* Header */}
+          <header className="dashboard-header" style={{ marginBottom: '1.5rem' }}>
+            <div>
+              <h1 style={{ marginBottom: 0 }}>Engineer Master Schedule</h1>
+              <p style={{ color: 'var(--text-muted)' }}>Matrix view of engineer availability and bookings</p>
+            </div>
+          </header>
 
         {/* Filters Panel */}
         <div style={{
@@ -521,6 +522,7 @@ export default function MasterSchedulePage() {
           onClose={() => setSelectedBooking(null)} 
         />
       )}
-    </div>
+      </div>
+    </SidebarLayout>
   );
 }

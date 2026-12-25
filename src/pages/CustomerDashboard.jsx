@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import client from '../api/client';
+import SidebarLayout from '../components/layout/SidebarLayout';
 
 const formatDate = (isoString) => {
   if (!isoString) return '—';
@@ -153,21 +154,18 @@ export default function CustomerDashboard() {
   const reportStatusDisplay = stageInfo ? stageInfo.label : (lead.reportStatus || 'Not Started');
 
   return (
-    <div className="app-container">
-      <div className="dashboard-container" style={{ maxWidth: '900px' }}>
-        <header className="dashboard-header" style={{ alignItems: 'flex-start' }}>
-          <div>
-            <h1 style={{ marginBottom: '0.5rem', fontSize: '2rem' }}>Welcome, {name || 'Customer'}</h1>
-            <p style={{ color: 'var(--text-muted)', margin: 0 }}>Here is the status of your property inspection.</p>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '1rem' }}>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button className="btn btn-secondary" onClick={() => navigate('/my-bookings')}>📅 My Bookings</button>
-              <button className="btn btn-secondary" onClick={() => navigate('/profile')}>Profile</button>
+    <SidebarLayout activeKey="customer">
+      <div className="app-container">
+        <div className="dashboard-container" style={{ maxWidth: '900px' }}>
+          <header className="dashboard-header" style={{ alignItems: 'flex-start' }}>
+            <div>
+              <h1 style={{ marginBottom: '0.5rem', fontSize: '2rem' }}>Welcome, {name || 'Customer'}</h1>
+              <p style={{ color: 'var(--text-muted)', margin: 0 }}>Here is the status of your property inspection.</p>
             </div>
-            <PaymentBadge status={lead.paymentStatus} />
-          </div>
-        </header>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '1rem' }}>
+              <PaymentBadge status={lead.paymentStatus} />
+            </div>
+          </header>
 
         {/* Property Details */}
         <div className="card">
@@ -268,7 +266,8 @@ export default function CustomerDashboard() {
           </div>
         </div>
 
+        </div>
       </div>
-    </div>
+    </SidebarLayout>
   );
 }

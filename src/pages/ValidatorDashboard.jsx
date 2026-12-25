@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import client from '../api/client';
+import SidebarLayout from '../components/layout/SidebarLayout';
 
 // Status colour map for bookings shown in validator queue
 const STATUS_COLORS = {
@@ -101,48 +102,13 @@ export default function ValidatorDashboard() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f9fafb', padding: '0 0 40px 0' }}>
-      {/* ── Top Nav ── */}
-      <nav style={{
-        background: '#1d4ed8', color: '#fff',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '0 24px', height: 56,
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ fontWeight: 700, fontSize: 18 }}>PropCheck · Quality Validator Portal</span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          {role && role !== 'VALIDATOR' && (
-            <button
-              onClick={() => navigate((role === 'ADMIN' || role === 'SUPER_ADMIN') ? '/admin' : role === 'CITY_HEAD' ? '/cityhead' : '/sales')}
-              style={{
-                background: 'rgba(255,255,255,0.2)', border: 'none',
-                color: '#fff', borderRadius: 6, padding: '6px 14px',
-                cursor: 'pointer', fontSize: 13, fontWeight: 600,
-              }}
-            >
-              ← Back to Dashboard
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => navigate('/profile')}
-            style={{
-              background: 'rgba(255,255,255,0.15)', border: 'none',
-              color: '#fff', borderRadius: 999, padding: '6px 14px',
-              cursor: 'pointer', fontSize: 13, fontWeight: 600,
-            }}
-          >
-            👤 Profile
-          </button>
-        </div>
-      </nav>
-
-      <div style={{ maxWidth: 1440, margin: '24px auto', padding: '0 24px' }}>
-        <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 4 }}>Inspection Quality Review Queue</h1>
-        <p style={{ color: '#6b7280', marginBottom: 24 }}>
-          Inspect completed property reports, review snag evidence, and mark validation before report dispatch.
-        </p>
+    <SidebarLayout activeKey="validator">
+      <div style={{ minHeight: '100vh', background: '#f9fafb', padding: '12px 0 40px 0' }}>
+        <div style={{ maxWidth: 1440, margin: '24px auto', padding: '0 24px' }}>
+          <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 4 }}>Inspection Quality Review Queue</h1>
+          <p style={{ color: '#6b7280', marginBottom: 24 }}>
+            Inspect completed property reports, review snag evidence, and mark validation before report dispatch.
+          </p>
 
         {/* ── Alerts ── */}
         {error && (
@@ -270,6 +236,7 @@ export default function ValidatorDashboard() {
         )}
       </div>
 
-    </div>
+      </div>
+    </SidebarLayout>
   );
 }
