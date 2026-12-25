@@ -810,15 +810,6 @@ export default function AdminDashboard() {
                   >
                     {loadingLeads ? '…' : '↻'}
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={handleSync}
-                    disabled={syncing}
-                    style={{ padding: '0.5rem 0.95rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
-                  >
-                    {syncing ? 'Syncing...' : '🔄 Sync Zoho'}
-                  </button>
                 </div>
 
                 <div style={{

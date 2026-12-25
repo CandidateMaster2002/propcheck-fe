@@ -49,6 +49,7 @@ export default function Settings() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [syncingZoho, setSyncingZoho] = useState(false);
   const [settings, setSettings] = useState({
     emailAutomationEnabled: true,
     whatsappAutomationEnabled: false,
@@ -103,6 +104,18 @@ export default function Settings() {
       showToast(err.response?.data?.error || 'Failed to update settings', 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleManualZohoSync = async () => {
+    setSyncingZoho(true);
+    try {
+      const res = await client.post('/leads/sync');
+      showToast(`Zoho CRM sync complete (${res.data?.synced ?? 0} leads updated).`, 'success');
+    } catch (err) {
+      showToast(err.response?.data?.error || 'Failed to sync Zoho leads.', 'error');
+    } finally {
+      setSyncingZoho(false);
     }
   };
 
@@ -238,6 +251,25 @@ export default function Settings() {
                 onChange={(val) => handleToggle('zohoPushEnabled', val)}
                 label="Toggle Zoho CRM Two-Way Push"
               />
+            </div>
+
+            {/* Manual Zoho CRM Sync Fallback Card */}
+            <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1.5rem' }}>
+              <div style={{ flex: 1 }}>
+                <h2 style={{ margin: '0 0 0.4rem', fontSize: '1.15rem' }}>📥 Manual Zoho CRM Pull Sync</h2>
+                <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+                  Zoho CRM already syncs in real time via webhooks. Use this only as an Admin fallback to manually pull recently modified Lead Won records.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={syncingZoho}
+                onClick={handleManualZohoSync}
+                style={{ whiteSpace: 'nowrap' }}
+              >
+                {syncingZoho ? 'Syncing...' : '🔄 Sync Zoho Now'}
+              </button>
             </div>
 
             {settings.updatedAt && (
