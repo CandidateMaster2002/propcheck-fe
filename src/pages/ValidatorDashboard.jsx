@@ -6,8 +6,9 @@ import SidebarLayout from '../components/layout/SidebarLayout';
 
 // Status colour map for bookings shown in validator queue
 const STATUS_COLORS = {
-  INSPECTION_DONE: { background: '#fef3c7', color: '#b45309', label: 'Inspection Done (Pending QC)' },
-  COMPLETED:       { background: '#fef3c7', color: '#b45309', label: 'Inspection Done' },
+  INSPECTION_DONE:   { background: '#fef3c7', color: '#b45309', label: 'Inspection Done (Pending QC)' },
+  VALIDATOR_ALLOTTED:{ background: '#dbeafe', color: '#1e40af', label: 'Validator Allotted' },
+  COMPLETED:         { background: '#fef3c7', color: '#b45309', label: 'Inspection Done' },
   VALIDATION_DONE: { background: '#dcfce7', color: '#166534', label: 'Validation Done' },
   APPROVED:        { background: '#dcfce7', color: '#166534', label: 'Approved' },
   REPORT_SENT:     { background: '#f3e8ff', color: '#6b21a8', label: 'Report Sent' },
@@ -54,14 +55,19 @@ export default function ValidatorDashboard() {
     setError('');
     try {
       const params = {};
-      if (filterStatus && filterStatus !== 'ALL') {
+      if (filterStatus && filterStatus !== 'ALL' && filterStatus !== 'INSPECTION_DONE') {
         params.status = filterStatus;
       }
       const res = await client.get('/bookings', { params });
       let data = res.data || [];
-      // If filtering for INSPECTION_DONE, also catch COMPLETED if backend uses that synonym
+      // Show all inspections awaiting validation (INSPECTION_DONE, COMPLETED, or VALIDATOR_ALLOTTED)
       if (filterStatus === 'INSPECTION_DONE') {
-        data = data.filter(b => b.status === 'INSPECTION_DONE' || b.status === 'COMPLETED');
+        data = data.filter(
+          (b) =>
+            b.status === 'INSPECTION_DONE' ||
+            b.status === 'COMPLETED' ||
+            b.status === 'VALIDATOR_ALLOTTED'
+        );
       }
       setBookings(data);
     } catch (err) {
