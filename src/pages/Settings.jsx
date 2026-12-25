@@ -126,7 +126,7 @@ export default function Settings() {
         <div className="dashboard-container" style={{ maxWidth: '820px' }}>
           <header className="dashboard-header" style={{ marginBottom: '1.5rem' }}>
             <div>
-              <h1 style={{ marginBottom: '0.25rem' }}>⚙️ Automation Settings</h1>
+              <h1 style={{ marginBottom: '0.25rem' }}>⚙️ Settings</h1>
               <p style={{ color: 'var(--text-muted)', margin: 0 }}>
                 Control automated Email and WhatsApp notifications across Zoho sync and booking stages.
               </p>

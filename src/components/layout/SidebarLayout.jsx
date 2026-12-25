@@ -70,7 +70,7 @@ export default function SidebarLayout({ children, activeKey, onSelectKey, counts
         {
           key: 'settings',
           icon: '⚙️',
-          label: 'Automation Settings',
+          label: 'Settings',
           route: '/settings',
         },
       ];
